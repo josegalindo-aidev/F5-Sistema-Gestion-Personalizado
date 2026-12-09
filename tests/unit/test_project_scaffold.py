@@ -1,4 +1,4 @@
-from business_app.core.exceptions import (
+from restaurante.core.exceptions import (
     ApplicationError,
     BusinessRuleError,
     ResourceNotFoundError,
