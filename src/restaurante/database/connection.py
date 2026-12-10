@@ -32,7 +32,6 @@ import mysql.connector
 
 from restaurante.core.config import settings
 
-
 # ============================================================
 # CONFIGURACIÓN DEL POOL
 # ============================================================

@@ -28,37 +28,22 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
-from restaurante.core.authentication import (
-    autenticar_usuario,
-    generar_token_acceso
-)
-
+from restaurante.api.dependencies import get_current_user
+from restaurante.api.schemas.authentication import TokenResponse, UsuarioResponse
+from restaurante.core.authentication import autenticar_usuario, generar_token_acceso
 from restaurante.core.exceptions import (
-    ValidationError,
     AuthenticationError,
     DatabaseError,
-    RestauranteError
+    RestauranteError,
+    ValidationError,
 )
-
-from restaurante.api.schemas.authentication import (
-    TokenResponse,
-    UsuarioResponse
-)
-
-from restaurante.api.dependencies import get_current_user
-
-
-
 
 # ============================================================
 # MÓDULO 00 — CONFIGURACIÓN DEL ROUTER
 # ============================================================
 
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["Autenticación"]
-)
+router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 
 # ============================================================
@@ -92,17 +77,8 @@ router = APIRouter(
 # ============================================================
 
 
-@router.post(
-    "/login",
-    response_model=TokenResponse,
-    status_code=200
-)
-def login(
-    form_data: Annotated[
-        OAuth2PasswordRequestForm,
-        Depends()
-    ]
-) -> TokenResponse:
+@router.post("/login", response_model=TokenResponse, status_code=200)
+def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]) -> TokenResponse:
     """
     Autentica al usuario y genera un token JWT de acceso.
 
@@ -124,16 +100,12 @@ def login(
     """
 
     try:
-
         # 1. Verificar las credenciales del usuario.
         #
         # OAuth2 utiliza el campo username.
         # En nuestro sistema, username corresponde al email.
 
-        identidad = autenticar_usuario(
-            email=form_data.username,
-            password=form_data.password
-        )
+        identidad = autenticar_usuario(email=form_data.username, password=form_data.password)
 
         # 2. Generar el token JWT de acceso.
 
@@ -141,46 +113,32 @@ def login(
 
         # 3. Construir y devolver la respuesta.
 
-        return TokenResponse(
-            access_token=token
-        )
+        return TokenResponse(access_token=token)
 
     # 4. Gestionar los datos de entrada no válidos.
 
     except ValidationError as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e)
-        ) from e
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
     # 5. Gestionar las credenciales incorrectas.
 
     except AuthenticationError as e:
-
         raise HTTPException(
             status_code=401,
             detail="Email o contraseña incorrectos.",
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         ) from e
 
     # 6. Gestionar los errores de base de datos.
 
     except DatabaseError as e:
-
-        raise HTTPException(
-            status_code=500,
-            detail="Error interno de base de datos."
-        ) from e
+        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from e
 
     # 7. Gestionar otros errores internos.
 
     except RestauranteError as e:
+        raise HTTPException(status_code=500, detail="Error interno del sistema.") from e
 
-        raise HTTPException(
-            status_code=500,
-            detail="Error interno del sistema."
-        ) from e
 
 # ============================================================
 # MÓDULO 02 — CONSULTA DE LA IDENTIDAD ACTUAL
@@ -206,17 +164,8 @@ def login(
 # ============================================================
 
 
-@router.get(
-    "/me",
-    response_model=UsuarioResponse,
-    status_code=200
-)
-def me(
-    usuario: Annotated[
-        dict,
-        Depends(get_current_user)
-    ]
-) -> dict:
+@router.get("/me", response_model=UsuarioResponse, status_code=200)
+def me(usuario: Annotated[dict, Depends(get_current_user)]) -> dict:
     """
     Devuelve la identidad actual del usuario autenticado.
 

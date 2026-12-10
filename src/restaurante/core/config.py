@@ -12,7 +12,6 @@ DEFAULT_LOG_LEVEL = "INFO"
 
 
 class Settings:
-
     # ========================================================
     # CONFIGURACIÓN DE BASE DE DATOS
     # ========================================================
@@ -31,9 +30,7 @@ class Settings:
 
     JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES = int(
-        os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "30")
-    )
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
 
 settings = Settings()

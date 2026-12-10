@@ -29,7 +29,6 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-
 # ============================================================
 # 01 — RESPUESTA DEL TOKEN DE ACCESO
 # ============================================================

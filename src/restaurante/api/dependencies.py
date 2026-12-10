@@ -29,16 +29,13 @@ from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 
 from restaurante.core.authentication import validar_token_acceso
-
-from restaurante.repositories.usuarios import ver_usuario
-
 from restaurante.core.exceptions import (
     AuthenticationError,
-    NotFoundError,
     DatabaseError,
-    RestauranteError
+    NotFoundError,
+    RestauranteError,
 )
-
+from restaurante.repositories.usuarios import ver_usuario
 
 # ============================================================
 # MÓDULO 00 — CONFIGURACIÓN DE OAUTH2
@@ -57,9 +54,7 @@ from restaurante.core.exceptions import (
 # ============================================================
 
 
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="auth/login"
-)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 
 # ============================================================
@@ -85,9 +80,7 @@ oauth2_scheme = OAuth2PasswordBearer(
 # ============================================================
 
 
-def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)]
-) -> dict:
+def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> dict:
     """
     Obtiene la identidad actual del usuario autenticado.
 
@@ -109,7 +102,6 @@ def get_current_user(
     """
 
     try:
-
         # 1. Validar y decodificar el token JWT.
 
         payload = validar_token_acceso(token)
@@ -128,8 +120,7 @@ def get_current_user(
 
         if usuario["rol"] != payload["rol"]:
             raise AuthenticationError(
-                "La identidad del usuario ha cambiado. "
-                "Debe iniciar sesión de nuevo."
+                "La identidad del usuario ha cambiado. Debe iniciar sesión de nuevo."
             )
 
         # 5. Comprobar la coherencia del perfil.
@@ -137,27 +128,16 @@ def get_current_user(
         rol = usuario["rol"]
 
         if rol == "cliente":
-
-            perfil_valido = (
-                usuario["cliente_id"] is not None
-                and usuario["empleado_id"] is None
-            )
+            perfil_valido = usuario["cliente_id"] is not None and usuario["empleado_id"] is None
 
         elif rol in ("empleado", "admin"):
-
-            perfil_valido = (
-                usuario["empleado_id"] is not None
-                and usuario["cliente_id"] is None
-            )
+            perfil_valido = usuario["empleado_id"] is not None and usuario["cliente_id"] is None
 
         else:
-
             perfil_valido = False
 
         if not perfil_valido:
-            raise RestauranteError(
-                "Perfil de usuario inconsistente."
-            )
+            raise RestauranteError("Perfil de usuario inconsistente.")
 
         # 6. Devolver la identidad actual del usuario.
 
@@ -166,30 +146,22 @@ def get_current_user(
     # 7. Gestionar los errores de autenticación.
 
     except (AuthenticationError, NotFoundError) as e:
-
         raise HTTPException(
             status_code=401,
             detail="Credenciales de acceso no válidas.",
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         ) from e
 
     # 8. Gestionar los errores de base de datos.
 
     except DatabaseError as e:
-
-        raise HTTPException(
-            status_code=500,
-            detail="Error interno de base de datos."
-        ) from e
+        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from e
 
     # 9. Gestionar otros errores internos del sistema.
 
     except RestauranteError as e:
+        raise HTTPException(status_code=500, detail="Error interno del sistema.") from e
 
-        raise HTTPException(
-            status_code=500,
-            detail="Error interno del sistema."
-        ) from e
 
 # ============================================================
 # MÓDULO 02 — AUTORIZACIÓN POR ROLES (RBAC)
@@ -243,28 +215,17 @@ def require_roles(*roles_permitidos: str):
 
     roles_validos = ("cliente", "empleado", "admin")
 
-    if not roles_permitidos or any(
-        rol not in roles_validos
-        for rol in roles_permitidos
-    ):
-        raise ValueError(
-            "Configuración de roles no válida."
-        )
+    if not roles_permitidos or any(rol not in roles_validos for rol in roles_permitidos):
+        raise ValueError("Configuración de roles no válida.")
 
     # 2. Definir la dependencia de autorización.
 
-    def comprobar_rol(
-        usuario: Annotated[dict, Depends(get_current_user)]
-    ) -> dict:
+    def comprobar_rol(usuario: Annotated[dict, Depends(get_current_user)]) -> dict:
 
         # 3. Comprobar los permisos del usuario.
 
         if usuario["rol"] not in roles_permitidos:
-
-            raise HTTPException(
-                status_code=403,
-                detail="Permisos insuficientes."
-            )
+            raise HTTPException(status_code=403, detail="Permisos insuficientes.")
 
         # 4. Devolver la identidad del usuario autorizado.
 

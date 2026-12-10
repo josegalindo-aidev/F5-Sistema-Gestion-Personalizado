@@ -80,11 +80,14 @@
 # ============================================================
 
 
+from datetime import UTC, datetime, timedelta
 
+import jwt
 import mysql.connector
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
+from restaurante.core.config import settings
 from restaurante.core.exceptions import (
     AuthenticationError,
     DatabaseError,
@@ -92,15 +95,6 @@ from restaurante.core.exceptions import (
     ValidationError,
 )
 from restaurante.database.connection import get_connection
-
-from datetime import datetime, timedelta, timezone
-
-import jwt
-
-from restaurante.core.config import settings
-
-
-
 
 # ============================================================
 # MÓDULO 01 — GESTIÓN SEGURA DE CONTRASEÑAS
@@ -418,7 +412,6 @@ def autenticar_usuario(email, password):
     }
 
 
-
 # ============================================================
 # MÓDULO 03 — GESTIÓN DE TOKENS JWT
 # ============================================================
@@ -493,22 +486,16 @@ def generar_token_acceso(identidad):
     # 1. Validar la identidad recibida.
 
     if not isinstance(identidad, dict):
-        raise ValidationError(
-            "Identidad de usuario no válida."
-        )
+        raise ValidationError("Identidad de usuario no válida.")
 
     usuario_id = identidad.get("usuario_id")
     rol = identidad.get("rol")
 
     if type(usuario_id) is not int or usuario_id <= 0:
-        raise ValidationError(
-            "Identificador de usuario no válido."
-        )
+        raise ValidationError("Identificador de usuario no válido.")
 
     if rol not in ("cliente", "empleado", "admin"):
-        raise ValidationError(
-            "Rol de usuario no válido."
-        )
+        raise ValidationError("Rol de usuario no válido.")
 
     # 2. Comprobar la configuración de seguridad.
 
@@ -517,26 +504,19 @@ def generar_token_acceso(identidad):
         or len(settings.JWT_SECRET_KEY.encode("utf-8")) < 32
         or not settings.JWT_SECRET_KEY.strip()
     ):
-        raise RestauranteError(
-            "La clave secreta JWT no está configurada "
-            "correctamente."
-        )
+        raise RestauranteError("La clave secreta JWT no está configurada correctamente.")
 
     if settings.JWT_ALGORITHM != "HS256":
-        raise RestauranteError(
-            "Algoritmo JWT no permitido."
-        )
+        raise RestauranteError("Algoritmo JWT no permitido.")
 
     minutos = settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
 
     if type(minutos) is not int or minutos <= 0:
-        raise RestauranteError(
-            "Tiempo de expiración JWT no válido."
-        )
+        raise RestauranteError("Tiempo de expiración JWT no válido.")
 
     # 3. Obtener la fecha de emisión del token.
 
-    ahora = datetime.now(timezone.utc)
+    ahora = datetime.now(UTC)
 
     # 4. Calcular la fecha de expiración.
 
@@ -544,27 +524,15 @@ def generar_token_acceso(identidad):
 
     # 5. Construir el contenido del token.
 
-    payload = {
-        "sub": str(usuario_id),
-        "rol": rol,
-        "iat": ahora,
-        "exp": expiracion
-    }
+    payload = {"sub": str(usuario_id), "rol": rol, "iat": ahora, "exp": expiracion}
 
     # 6. Firmar y devolver el token JWT.
 
     try:
-        return jwt.encode(
-            payload,
-            settings.JWT_SECRET_KEY,
-            algorithm=settings.JWT_ALGORITHM
-        )
+        return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
     except jwt.PyJWTError as e:
-        raise RestauranteError(
-            "No se ha podido generar el token de acceso."
-        ) from e
-
+        raise RestauranteError("No se ha podido generar el token de acceso.") from e
 
 
 # ------------------------------------------------------------
@@ -618,9 +586,7 @@ def validar_token_acceso(token):
     # 1. Validar el token recibido.
 
     if not isinstance(token, str) or not token.strip():
-        raise AuthenticationError(
-            "Token de acceso no válido."
-        )
+        raise AuthenticationError("Token de acceso no válido.")
 
     # 2. Comprobar la configuración de seguridad.
 
@@ -629,15 +595,10 @@ def validar_token_acceso(token):
         or len(settings.JWT_SECRET_KEY.encode("utf-8")) < 32
         or not settings.JWT_SECRET_KEY.strip()
     ):
-        raise RestauranteError(
-            "La clave secreta JWT no está configurada "
-            "correctamente."
-        )
+        raise RestauranteError("La clave secreta JWT no está configurada correctamente.")
 
     if settings.JWT_ALGORITHM != "HS256":
-        raise RestauranteError(
-            "Algoritmo JWT no permitido."
-        )
+        raise RestauranteError("Algoritmo JWT no permitido.")
 
     # 3. Verificar la firma y decodificar el token.
 
@@ -646,22 +607,14 @@ def validar_token_acceso(token):
             token,
             settings.JWT_SECRET_KEY,
             algorithms=["HS256"],
-            options={
-                "require": ["sub", "rol", "iat", "exp"]
-            }
+            options={"require": ["sub", "rol", "iat", "exp"]},
         )
 
     except jwt.ExpiredSignatureError as e:
-
-        raise AuthenticationError(
-            "El token de acceso ha expirado."
-        ) from e
+        raise AuthenticationError("El token de acceso ha expirado.") from e
 
     except jwt.InvalidTokenError as e:
-
-        raise AuthenticationError(
-            "Token de acceso no válido."
-        ) from e
+        raise AuthenticationError("Token de acceso no válido.") from e
 
     # 4. Validar el identificador del usuario.
 
@@ -674,16 +627,12 @@ def validar_token_acceso(token):
         or len(sub) > 20
         or int(sub) <= 0
     ):
-        raise AuthenticationError(
-            "Token de acceso no válido."
-        )
+        raise AuthenticationError("Token de acceso no válido.")
 
     # 5. Validar el rol incluido en el token.
 
     if payload["rol"] not in ("cliente", "empleado", "admin"):
-        raise AuthenticationError(
-            "Token de acceso no válido."
-        )
+        raise AuthenticationError("Token de acceso no válido.")
 
     # 6. Comprobar la coherencia temporal del token.
 
@@ -692,15 +641,8 @@ def validar_token_acceso(token):
         or type(payload["exp"]) is not int
         or payload["exp"] <= payload["iat"]
     ):
-        raise AuthenticationError(
-            "Token de acceso no válido."
-        )
+        raise AuthenticationError("Token de acceso no válido.")
 
     # 7. Devolver únicamente los claims necesarios.
 
-    return {
-        "sub": sub,
-        "rol": payload["rol"],
-        "iat": payload["iat"],
-        "exp": payload["exp"]
-    }
+    return {"sub": sub, "rol": payload["rol"], "iat": payload["iat"], "exp": payload["exp"]}

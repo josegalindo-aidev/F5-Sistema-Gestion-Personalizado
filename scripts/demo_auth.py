@@ -12,25 +12,19 @@
 # ============================================================
 
 
-from fastapi import FastAPI
-
-from restaurante.api.routes.authentication import (
-    router as authentication_router
-)
-
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, FastAPI
 
 from restaurante.api.dependencies import require_roles
-
+from restaurante.api.routes.authentication import router as authentication_router
 
 # 1. Crear la aplicación de pruebas.
 
 app = FastAPI(
     title="Restaurante - API de Autenticación",
     description="Pruebas independientes de autenticación y seguridad.",
-    version="0.1.0"
+    version="0.1.0",
 )
 
 
@@ -49,39 +43,15 @@ app.include_router(authentication_router)
 
 
 @app.get("/demo/cliente", tags=["Pruebas RBAC"])
-def prueba_cliente(
-    usuario: Annotated[
-        dict,
-        Depends(require_roles("cliente"))
-    ]
-):
-    return {
-        "mensaje": "Acceso permitido al cliente.",
-        "rol": usuario["rol"]
-    }
+def prueba_cliente(usuario: Annotated[dict, Depends(require_roles("cliente"))]):
+    return {"mensaje": "Acceso permitido al cliente.", "rol": usuario["rol"]}
 
 
 @app.get("/demo/personal", tags=["Pruebas RBAC"])
-def prueba_personal(
-    usuario: Annotated[
-        dict,
-        Depends(require_roles("empleado", "admin"))
-    ]
-):
-    return {
-        "mensaje": "Acceso permitido al personal.",
-        "rol": usuario["rol"]
-    }
+def prueba_personal(usuario: Annotated[dict, Depends(require_roles("empleado", "admin"))]):
+    return {"mensaje": "Acceso permitido al personal.", "rol": usuario["rol"]}
 
 
 @app.get("/demo/admin", tags=["Pruebas RBAC"])
-def prueba_admin(
-    usuario: Annotated[
-        dict,
-        Depends(require_roles("admin"))
-    ]
-):
-    return {
-        "mensaje": "Acceso permitido al administrador.",
-        "rol": usuario["rol"]
-    }
+def prueba_admin(usuario: Annotated[dict, Depends(require_roles("admin"))]):
+    return {"mensaje": "Acceso permitido al administrador.", "rol": usuario["rol"]}
