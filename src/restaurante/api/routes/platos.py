@@ -47,15 +47,24 @@
 #
 # HTTPException permite devolver errores HTTP al cliente.
 
+from decimal import Decimal
+
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 # Importamos las excepciones personalizadas del Backend
 # que necesitamos gestionar desde este endpoint.
-from restaurante.core.exceptions import DatabaseError, ValidationError
+from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
 
 # Importamos la función ya implementada en el Backend.
 # No necesitamos volver a implementar su lógica.
-from restaurante.repositories import ver_platos
+from restaurante.repositories import (
+    actualizar_plato,
+    crear_plato,
+    eliminar_plato,
+    ver_plato,
+    ver_platos,
+)
 
 # ============================================================
 # 2. CONFIGURACIÓN DEL ROUTER
@@ -70,6 +79,29 @@ from restaurante.repositories import ver_platos
 # tags:
 # Agrupa visualmente los endpoints en la documentación
 # automática de Swagger.
+
+
+class PlatoCrear(BaseModel):
+    nombre_plato: str
+    tipo: str
+    precio: Decimal
+    disponible: int = 1
+
+
+class PlatoActualizar(BaseModel):
+    nombre_plato: str | None = None
+    tipo: str | None = None
+    precio: Decimal | None = None
+    disponible: int | None = None
+
+
+EJEMPLO_PLATO = {
+    "plato_id": 5,
+    "nombre_plato": "Hamburguesa",
+    "tipo": "principal",
+    "precio": 7.5,
+    "disponible": 1,
+}
 
 router = APIRouter(prefix="/platos", tags=["Platos"])
 
@@ -141,7 +173,20 @@ router = APIRouter(prefix="/platos", tags=["Platos"])
 # no necesitamos repetirlo en el decorador.
 
 
-@router.get("")
+@router.get(
+    "",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {"total": 1, "limit": 10, "offset": 0, "datos": [EJEMPLO_PLATO]}
+                }
+            }
+        },
+        400: {"description": "Parámetros de consulta no válidos"},
+        500: {"description": "Error interno de base de datos"},
+    },
+)
 def listar_platos(
     tipo: str | None = None, disponible: int | None = None, limit: int = 10, offset: int = 0
 ):
@@ -231,7 +276,7 @@ def listar_platos(
 # 4. GET - CONSULTAR UN PLATO POR ID
 # ============================================================
 #
-# Pendiente de implementación.
+# Endpoint implementado y probado en Swagger.
 #
 # ENDPOINT PROPUESTO:
 # GET /platos/{plato_id}
@@ -241,11 +286,35 @@ def listar_platos(
 # ============================================================
 
 
+@router.get(
+    "/{plato_id}",
+    summary="Consultar un plato por su ID",
+    responses={
+        200: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},
+        400: {"description": "Identificador de plato no válido"},
+        404: {"description": "Plato no encontrado"},
+        500: {"description": "Error interno de base de datos"},
+    },
+)
+def obtener_plato(plato_id: int):
+    try:
+        return ver_plato(plato_id)
+
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+    except DatabaseError as e:
+        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from e
+
+
 # ============================================================
 # 5. POST - CREAR UN PLATO
 # ============================================================
 #
-# Pendiente de implementación.
+# Endpoint implementado y probado en Swagger.
 #
 # ENDPOINT PROPUESTO:
 # POST /platos
@@ -253,27 +322,113 @@ def listar_platos(
 # ============================================================
 
 
+@router.post(
+    "",
+    status_code=201,
+    summary="Crear un plato",
+    responses={
+        201: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},
+        400: {"description": "Datos del plato no válidos"},
+        500: {"description": "Error interno de base de datos"},
+    },
+)
+def crear_nuevo_plato(plato: PlatoCrear):
+    try:
+        return crear_plato(
+            nombre_plato=plato.nombre_plato,
+            tipo=plato.tipo,
+            precio=plato.precio,
+            disponible=plato.disponible,
+        )
+
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    except DatabaseError as e:
+        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from e
+
+
 # ============================================================
 # 6. PUT / PATCH - MODIFICAR UN PLATO
 # ============================================================
 #
-# Pendiente de implementación.
+# Endpoint implementado y probado en Swagger.
 #
-# ENDPOINT PROPUESTO:
-# PUT o PATCH /platos/{plato_id}
-#
-# Elegir el método HTTP según el tipo de actualización.
+# ENDPOINT:
+# PATCH /platos/{plato_id}
 #
 # ============================================================
+
+
+@router.patch(
+    "/{plato_id}",
+    summary="Actualizar parcialmente un plato",
+    responses={
+        200: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},
+        400: {"description": "Datos del plato no válidos"},
+        404: {"description": "Plato no encontrado"},
+        409: {"description": "Conflicto con los menús existentes"},
+        500: {"description": "Error interno de base de datos"},
+    },
+)
+def modificar_plato(plato_id: int, plato: PlatoActualizar):
+    try:
+        return actualizar_plato(
+            plato_id=plato_id,
+            nombre_plato=plato.nombre_plato,
+            tipo=plato.tipo,
+            precio=plato.precio,
+            disponible=plato.disponible,
+        )
+
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+    except ConflictError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+
+    except DatabaseError as e:
+        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from e
 
 
 # ============================================================
 # 7. DELETE - ELIMINAR UN PLATO
 # ============================================================
 #
-# Pendiente de implementación.
+# Endpoint implementado y probado en Swagger.
 #
-# ENDPOINT PROPUESTO:
+# ENDPOINT:
 # DELETE /platos/{plato_id}
 #
 # ============================================================
+
+
+@router.delete(
+    "/{plato_id}",
+    summary="Eliminar un plato",
+    responses={
+        200: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},
+        400: {"description": "Identificador de plato no válido"},
+        404: {"description": "Plato no encontrado"},
+        409: {"description": "El plato está referenciado por un menú"},
+        500: {"description": "Error interno de base de datos"},
+    },
+)
+def borrar_plato(plato_id: int):
+    try:
+        return eliminar_plato(plato_id)
+
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+    except ConflictError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+
+    except DatabaseError as e:
+        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from e
