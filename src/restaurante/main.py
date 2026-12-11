@@ -44,6 +44,7 @@ from fastapi.staticfiles import StaticFiles
 # Utilizamos un alias para distinguirlo de los futuros
 # routers de menús, clientes, pedidos, pagos, etc.
 
+from restaurante.api.routes.menus import router as menus_router
 from restaurante.api.routes.platos import router as platos_router
 
 
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
     # no estarán disponibles al iniciar el servidor.
 
     app.include_router(platos_router)
+    app.include_router(menus_router)
         # --------------------------------------------------------
     # FRONTEND - STATIC FILES CONFIGURATION
     # --------------------------------------------------------
@@ -132,7 +134,6 @@ def create_app() -> FastAPI:
     #
     # Ejemplos:
     #
-    # app.include_router(menus_router)
     # app.include_router(clientes_router)
     # app.include_router(empleados_router)
     # app.include_router(usuarios_router)
