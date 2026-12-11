@@ -43,6 +43,7 @@ from fastapi.staticfiles import StaticFiles
 #
 # Utilizamos un alias para distinguirlo de los futuros
 # routers de menús, clientes, pedidos, pagos, etc.
+from restaurante.api.routes.authentication import router as authentication_router
 from restaurante.api.routes.platos import router as platos_router
 
 # ============================================================
@@ -88,6 +89,7 @@ def create_app() -> FastAPI:
     # Si un router no está registrado aquí, sus endpoints
     # no estarán disponibles al iniciar el servidor.
 
+    app.include_router(authentication_router)
     app.include_router(platos_router)
     # --------------------------------------------------------
     # FRONTEND - STATIC FILES CONFIGURATION
@@ -134,8 +136,9 @@ def create_app() -> FastAPI:
     # app.include_router(caja_router)
     # app.include_router(exportacion_router)
     #
-    # La autenticación y los permisos se incorporarán
-    # conforme avance el desarrollo del Backend.
+    # La API de autenticación ya está integrada.
+    # Los permisos se aplicarán a los endpoints de negocio
+    # mediante las dependencias de seguridad.
     #
     # --------------------------------------------------------
 
