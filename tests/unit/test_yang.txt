@@ -1,0 +1,241 @@
+REGISTRO INDIVIDUAL DE PRUEBAS — YANG YANG
+Proyecto: Sistema de Gestión de un Restaurante — Sprint 1
+Fecha de consolidación: 10/12/2026
+Rama de trabajo: feature/v0.1.0-api-bbdd
+Versión de referencia: d785196
+Entorno: Windows, Python 3.13.5, pytest 9.2.0, MySQL local, FastAPI.
+
+ALCANCE
+Registro de evidencias de las pruebas realizadas durante el desarrollo y la
+integración. Incluye pruebas unitarias automatizadas, comprobaciones estáticas,
+pruebas funcionales manuales y pruebas de integración y seguridad. No todas las
+comprobaciones de este documento son tests unitarios ejecutables con pytest.
+No se incluyen contraseñas, claves secretas ni tokens JWT completos.
+
+01 — COMPROBACIONES DE INTEGRACIÓN DEL BACKEND
+
+ID: T01
+Módulo: Git / integración
+Objetivo: comprobar el formato de los cambios preparados tras la fusión.
+Datos de entrada: git --no-pager diff --cached --check
+Resultado esperado: ninguna advertencia.
+Resultado obtenido: sin salida tras corregir las líneas vacías al final de archivo.
+Estado: PASS (comprobación estática).
+
+ID: T02
+Módulo: Core / Database
+Objetivo: comprobar que las funciones del Backend se pueden importar.
+Datos de entrada: importar autenticar_usuario, generar_token_acceso,
+validar_token_acceso y get_connection.
+Resultado esperado: importaciones sin excepciones.
+Resultado obtenido: Backend imports OK.
+Estado: PASS (comprobación de importación).
+
+ID: T03
+Módulo: Excepciones
+Objetivo: comprobar la jerarquía de excepciones del proyecto.
+Datos de entrada: python -m pytest tests/unit -v
+Resultado esperado: NotFoundError y BusinessRuleError heredan de ApplicationError.
+Resultado obtenido: test_application_exceptions_share_common_base PASSED;
+1 passed in 0.15s.
+Estado: PASS (test unitario automatizado existente, conservado en la integración).
+
+02 — CONEXIONES Y JWT
+
+ID: T04
+Módulo: Database / Connection Pool
+Objetivo: obtener y cerrar una conexión del pool.
+Datos de entrada: c = get_connection(); c.is_connected(); c.close().
+Resultado esperado: conexión del tipo PooledMySQLConnection, activa y cierre sin error.
+Resultado obtenido: PooledMySQLConnection; Connected: True;
+Conexion devuelta al pool.
+Estado: PASS (integración con MySQL; no demuestra por sí sola la reutilización
+bajo concurrencia ni el agotamiento del pool).
+
+ID: T05
+Módulo: Core / JWT
+Objetivo: generar un token de acceso a partir de una identidad de prueba.
+Datos de entrada: usuario_id=1, rol=cliente.
+Resultado esperado: token de tipo str.
+Resultado obtenido: JWT generado: True.
+Estado: PASS (prueba funcional manual).
+
+ID: T06
+Módulo: Core / JWT
+Objetivo: validar un token y comprobar sus claims y duración configurada.
+Datos de entrada: token generado en T05.
+Resultado esperado: sub='1', rol='cliente', exp - iat = 1800 segundos.
+Resultado obtenido: {'sub': '1', 'rol': 'cliente', 'iat': 1796939062,
+'exp': 1796940862}; diferencia de 1800 segundos (30 minutos).
+Estado: PASS (prueba funcional manual; no equivale a probar un token expirado).
+
+03 — SEGURIDAD: USUARIO ELIMINADO CON JWT TODAVÍA VÁLIDO
+
+Entorno de esta secuencia: scripts.demo_auth:app, MySQL local, 10/12/2026.
+
+ID: T07
+Módulo: Repositories / Clientes
+Objetivo: comprobar la creación de un cliente temporal.
+Datos de entrada: nombre=Test, apellido=Temporal, email=temporal@test.com,
+contraseña de prueba omitida.
+Resultado esperado: cliente creado y asociado a una identidad de usuario.
+Resultado obtenido: cliente_id=9; nombre=Test; apellido=Temporal;
+telefono=None; email=temporal@test.com.
+Estado: PASS (integración con MySQL).
+
+ID: T08
+Módulo: Core / Autenticación
+Objetivo: autenticar al cliente temporal y generar JWT.
+Datos de entrada: credenciales del cliente creado en T07.
+Resultado esperado: identidad de cliente y token de tipo str.
+Resultado obtenido: usuario_id=18, cliente_id=9, empleado_id=None,
+rol=cliente; JWT generado: True.
+Estado: PASS (integración con MySQL y autenticación).
+
+ID: T09
+Módulo: API / GET /auth/me
+Objetivo: comprobar acceso con JWT válido antes de eliminar el cliente.
+Datos de entrada: Authorization: Bearer [TOKEN OMITIDO].
+Resultado esperado: HTTP 200 y datos de identidad sin contraseña ni hash.
+Resultado obtenido: HTTP 200 OK;
+{"usuario_id":18,"email":"temporal@test.com","rol":"cliente",
+"cliente_id":9,"empleado_id":null}
+Estado: PASS (prueba HTTP manual).
+
+ID: T10
+Módulo: Repositories / Clientes
+Objetivo: eliminar exclusivamente el cliente temporal de esta prueba.
+Datos de entrada: eliminar_cliente(9).
+Resultado esperado: eliminación sin error.
+Resultado obtenido: retorno del cliente_id=9 y sus datos.
+Estado: PASS (integración con MySQL).
+
+ID: T11
+Módulo: Core / JWT
+Objetivo: comprobar que el token anterior sigue siendo criptográficamente válido.
+Datos de entrada: mismo token de T09 después de T10.
+Resultado esperado: validar_token_acceso devuelve los claims.
+Resultado obtenido: {'sub': '18', 'rol': 'cliente', 'iat': 1796940170,
+'exp': 1796941970}.
+Estado: PASS (prueba funcional manual).
+
+ID: T12
+Módulo: API / Seguridad
+Objetivo: impedir el acceso del usuario eliminado aunque su JWT siga siendo válido.
+Datos de entrada: GET /auth/me con el mismo token de T09 y T11.
+Resultado esperado: HTTP 401 y cabecera WWW-Authenticate: Bearer.
+Resultado obtenido: HTTP 401 Unauthorized; www-authenticate: Bearer;
+{"detail":"Credenciales de acceso no válidas."}
+Estado: PASS (integración y seguridad).
+Conclusión: la firma y la vigencia del JWT no bastan para autorizar el acceso;
+la API comprueba también la identidad actual en la base de datos.
+
+04 — APLICACIÓN PRINCIPAL
+
+Entorno: restaurante.main:app, http://127.0.0.1:8000, 10/12/2026.
+
+ID: T13
+Módulo: API / Swagger
+Objetivo: comprobar el registro conjunto de los routers.
+Datos de entrada: GET /docs en la aplicación principal.
+Resultado esperado: secciones Autenticación, Platos y Sistema, sin rutas demo.
+Resultado obtenido: Swagger muestra POST /auth/login, GET /auth/me,
+GET /platos y GET /; botón Authorize disponible.
+Estado: PASS (comprobación visual de integración).
+
+ID: T14
+Módulo: API / Sistema
+Objetivo: comprobar la disponibilidad del servidor.
+Datos de entrada: GET /
+Resultado esperado: HTTP 200 y estado OK.
+Resultado obtenido: HTTP 200 OK;
+{"mensaje":"API del restaurante en funcionamiento","estado":"OK"}
+Estado: PASS (prueba HTTP manual).
+
+ID: T15
+Módulo: API / Autenticación
+Objetivo: rechazar una petición sin token.
+Datos de entrada: GET /auth/me sin cabecera Authorization.
+Resultado esperado: HTTP 401.
+Resultado obtenido: HTTP 401 Unauthorized; www-authenticate: Bearer;
+{"detail":"Not authenticated"}
+Estado: PASS (prueba HTTP manual).
+
+ID: T16
+Módulo: API / Platos
+Objetivo: comprobar que la integración de autenticación y pool no rompe
+la consulta existente de platos.
+Datos de entrada: GET /platos?limit=1
+Resultado esperado: HTTP 200 y una entrada en datos.
+Resultado obtenido: HTTP 200 OK; total=16, limit=1, offset=0;
+plato_id=1, nombre_plato=Ensalada mixta, tipo=entrante, precio=3.5,
+disponible=1.
+Estado: PASS (regresión de integración; no implica autorización de esta ruta).
+
+ID: T17
+Módulo: Core / API de autenticación
+Objetivo: rechazar credenciales incorrectas.
+Datos de entrada: admin@test.com con contraseña que no supera la verificación.
+Resultado esperado: AuthenticationError en Backend y HTTP 401 en API.
+Resultado obtenido: Swagger Unauthorized; Backend AuthenticationError:
+Email o contraseña incorrectos. La consulta de usuarios confirmó que la cuenta existe.
+Estado: PASS (prueba negativa manual; no se ha verificado el login correcto
+con esta cuenta de administrador en esta ronda).
+
+ID: T18
+Módulo: Core / Autenticación
+Objetivo: autenticar a un empleado con credenciales válidas.
+Datos de entrada: empleado@test.com y contraseña válida (omitida).
+Resultado esperado: identidad de empleado, sin cliente asociado.
+Resultado obtenido: usuario_id=15, rol=empleado, cliente_id=None,
+empleado_id=8.
+Estado: PASS (integración con MySQL).
+
+ID: T19
+Módulo: API / OAuth2 / Identidad
+Objetivo: validar el flujo de login y acceso autenticado en la aplicación principal.
+Datos de entrada: Authorize en Swagger con las credenciales de T18;
+posterior GET /auth/me.
+Resultado esperado: autorización correcta y HTTP 200 con la identidad del empleado.
+Resultado obtenido: HTTP 200;
+{"usuario_id":15,"email":"empleado@test.com","rol":"empleado",
+"cliente_id":null,"empleado_id":8}
+Estado: PASS (prueba HTTP manual; no se conserva el JWT completo).
+
+05 — EVIDENCIAS ANTERIORES A LA FUSIÓN (10/12/2026, SESIÓN DE MEDIODÍA)
+
+ID: T20
+Módulo: API / Seguridad JWT
+Objetivo: rechazar tokens manipulados.
+Datos de entrada: JWT válido de prueba con firma modificada.
+Resultado esperado: HTTP 401.
+Resultado obtenido: HTTP 401, WWW-Authenticate: Bearer,
+{"detail":"Credenciales de acceso no válidas."}
+Estado: PASS (prueba manual anterior a la fusión).
+
+ID: T21
+Módulo: API / Seguridad JWT
+Objetivo: rechazar tokens expirados.
+Datos de entrada: JWT de prueba expirado.
+Resultado esperado: HTTP 401.
+Resultado obtenido: HTTP 401 registrado en la sesión de mediodía.
+Estado: PASS (prueba manual anterior a la fusión; no repetida en esta ronda).
+
+06 — PRUEBAS PENDIENTES DE CONSOLIDAR
+
+- CRUD completo de los repositorios y validaciones de negocio: recuperar las
+  evidencias originales de las sesiones previas antes de asignar resultados.
+- Matriz RBAC cliente/empleado/admin: recuperar los resultados individuales
+  de las pruebas del entorno demo o repetirlas; no se declara aquí un 12/12
+  sin las salidas detalladas.
+- Pruebas unitarias automatizadas propias de JWT, schemas y autorización.
+- Suite de integración completa y controles Ruff previos a la entrega.
+- Aplicación de permisos y control de propiedad a los endpoints de negocio:
+  fuera del alcance de la integración del router de autenticación realizada aquí.
+
+RESUMEN
+21 comprobaciones documentadas con resultado favorable, incluidas evidencias
+anteriores a la fusión identificadas como tales. Solo T03 corresponde a un test
+unitario automatizado existente ejecutado con pytest en esta ronda. El resto son
+comprobaciones estáticas, visuales, funcionales o de integración y seguridad.
+No se afirma una cobertura total ni la finalización de todas las pruebas.
