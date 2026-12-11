@@ -1,12 +1,7 @@
 import mysql.connector
 
+from restaurante.core.exceptions import DatabaseError, NotFoundError, ValidationError
 from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    NotFoundError,
-    DatabaseError
-)
-
 
 # ============================================================
 # MÓDULO 05 — GESTIÓN DE USUARIOS Y ROLES
@@ -33,12 +28,8 @@ from restaurante.core.exceptions import (
 # 05.01 — CONSULTA GENERAL DE USUARIOS
 # ------------------------------------------------------------
 
-def ver_usuarios(
-    email=None,
-    rol=None,
-    limit=10,
-    offset=0
-):
+
+def ver_usuarios(email=None, rol=None, limit=10, offset=0):
     """
     Consulta las cuentas de usuario registradas en el sistema.
 
@@ -87,14 +78,10 @@ def ver_usuarios(
     # 1. Validar los parámetros de paginación.
 
     if type(limit) is not int or not 1 <= limit <= 100:
-        raise ValidationError(
-            "El límite debe estar entre 1 y 100."
-        )
+        raise ValidationError("El límite debe estar entre 1 y 100.")
 
     if type(offset) is not int or offset < 0:
-        raise ValidationError(
-            "El desplazamiento no puede ser negativo."
-        )
+        raise ValidationError("El desplazamiento no puede ser negativo.")
 
     # 2. Preparar las condiciones de filtrado.
 
@@ -104,15 +91,8 @@ def ver_usuarios(
     # 3. Validar el filtro por correo electrónico.
 
     if email is not None:
-
-        if (
-            not isinstance(email, str)
-            or not email.strip()
-            or len(email.strip()) > 254
-        ):
-            raise ValidationError(
-                "Filtro de correo electrónico no válido."
-            )
+        if not isinstance(email, str) or not email.strip() or len(email.strip()) > 254:
+            raise ValidationError("Filtro de correo electrónico no válido.")
 
         condiciones.append("u.email LIKE %s")
         parametros.append(f"%{email.strip().lower()}%")
@@ -120,11 +100,8 @@ def ver_usuarios(
     # 4. Validar el filtro por rol.
 
     if rol is not None:
-
         if rol not in ("cliente", "empleado", "admin"):
-            raise ValidationError(
-                "El rol debe ser cliente, empleado o admin."
-            )
+            raise ValidationError("El rol debe ser cliente, empleado o admin.")
 
         condiciones.append("r.tipo_roles = %s")
         parametros.append(rol)
@@ -137,11 +114,7 @@ def ver_usuarios(
             ON u.rol_id = r.rol_id
     """
 
-    where = (
-        " WHERE " + " AND ".join(condiciones)
-        if condiciones
-        else ""
-    )
+    where = " WHERE " + " AND ".join(condiciones) if condiciones else ""
 
     # 6. Inicializar los recursos de conexión.
 
@@ -149,7 +122,6 @@ def ver_usuarios(
     cursor = None
 
     try:
-
         # 7. Establecer la conexión a MySQL.
 
         conexion = get_connection()
@@ -157,11 +129,7 @@ def ver_usuarios(
 
         # 8. Obtener el total de registros filtrados.
 
-        sql_total = (
-            "SELECT COUNT(*) AS total "
-            + relacion
-            + where
-        )
+        sql_total = "SELECT COUNT(*) AS total " + relacion + where
 
         cursor.execute(sql_total, tuple(parametros))
 
@@ -185,32 +153,20 @@ def ver_usuarios(
             LIMIT %s OFFSET %s
         """
 
-        cursor.execute(
-            sql,
-            tuple(parametros + [limit, offset])
-        )
+        cursor.execute(sql, tuple(parametros + [limit, offset]))
 
         usuarios = cursor.fetchall()
 
         # 10. Devolver los datos y la paginación.
 
-        return {
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "datos": usuarios
-        }
+        return {"total": total, "limit": limit, "offset": offset, "datos": usuarios}
 
     except mysql.connector.Error as e:
-
         # 11. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se han podido consultar los usuarios."
-        ) from e
+        raise DatabaseError("No se han podido consultar los usuarios.") from e
 
     finally:
-
         # 12. Liberar los recursos utilizados.
 
         try:
@@ -220,9 +176,11 @@ def ver_usuarios(
             if conexion is not None:
                 conexion.close()
 
+
 # ------------------------------------------------------------
 # 05.02 — CONSULTA INDIVIDUAL DE UN USUARIO
 # ------------------------------------------------------------
+
 
 def ver_usuario(usuario_id):
     """
@@ -272,9 +230,7 @@ def ver_usuario(usuario_id):
     # 1. Validar el identificador recibido.
 
     if type(usuario_id) is not int or usuario_id <= 0:
-        raise ValidationError(
-            "Identificador de usuario no válido."
-        )
+        raise ValidationError("Identificador de usuario no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -282,7 +238,6 @@ def ver_usuario(usuario_id):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión a MySQL.
 
         conexion = get_connection()
@@ -312,24 +267,18 @@ def ver_usuario(usuario_id):
         # 6. Comprobar si existe el usuario.
 
         if usuario is None:
-            raise NotFoundError(
-                "Usuario no encontrado."
-            )
+            raise NotFoundError("Usuario no encontrado.")
 
         # 7. Devolver los datos del usuario.
 
         return usuario
 
     except mysql.connector.Error as e:
-
         # 8. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se ha podido consultar el usuario."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el usuario.") from e
 
     finally:
-
         # 9. Liberar los recursos utilizados.
 
         try:
@@ -339,9 +288,11 @@ def ver_usuario(usuario_id):
             if conexion is not None:
                 conexion.close()
 
+
 # ------------------------------------------------------------
 # 05.03 — CONSULTA DE ROLES DEL SISTEMA
 # ------------------------------------------------------------
+
 
 def ver_roles():
     """
@@ -386,7 +337,6 @@ def ver_roles():
     cursor = None
 
     try:
-
         # 2. Establecer la conexión a MySQL.
 
         conexion = get_connection()
@@ -413,15 +363,11 @@ def ver_roles():
         return roles
 
     except mysql.connector.Error as e:
-
         # 6. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se han podido consultar los roles."
-        ) from e
+        raise DatabaseError("No se han podido consultar los roles.") from e
 
     finally:
-
         # 7. Liberar los recursos utilizados.
 
         try:
@@ -430,4 +376,3 @@ def ver_roles():
         finally:
             if conexion is not None:
                 conexion.close()
-

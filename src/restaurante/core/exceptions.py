@@ -82,6 +82,7 @@
 
 class ApplicationError(Exception):
     """Base de excepciones controladas de la aplicación."""
+
     pass
 
 
@@ -95,6 +96,7 @@ class RestauranteError(ApplicationError):
     Permite identificar y capturar de forma conjunta
     las excepciones propias de nuestro proyecto.
     """
+
     pass
 
 
@@ -115,6 +117,7 @@ class ValidationError(RestauranteError):
 
     Código HTTP recomendado: 400 (Bad Request).
     """
+
     pass
 
 
@@ -130,6 +133,7 @@ class NotFoundError(RestauranteError):
 
     Código HTTP recomendado: 404 (Not Found).
     """
+
     pass
 
 
@@ -146,6 +150,7 @@ class ConflictError(RestauranteError):
 
     Código HTTP recomendado: 409 (Conflict).
     """
+
     pass
 
 
@@ -160,6 +165,7 @@ class AuthenticationError(RestauranteError):
 
     Código HTTP recomendado: 401 (Unauthorized).
     """
+
     pass
 
 
@@ -175,6 +181,7 @@ class PermissionDeniedError(RestauranteError):
 
     Código HTTP recomendado: 403 (Forbidden).
     """
+
     pass
 
 
@@ -193,6 +200,7 @@ class DatabaseError(RestauranteError):
 
     Código HTTP recomendado: 500 (Internal Server Error).
     """
+
     pass
 
 
@@ -202,5 +210,5 @@ ResourceNotFoundError = NotFoundError
 
 class BusinessRuleError(RestauranteError):
     """Una regla de negocio impide completar la operación."""
-    pass
 
+    pass

@@ -1,15 +1,9 @@
-import mysql.connector
-
 from datetime import date
 
-from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    NotFoundError,
-    ConflictError,
-    DatabaseError
-)
+import mysql.connector
 
+from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.connection import get_connection
 
 # ============================================================
 # MÓDULO 07 — GESTIÓN DE PAGOS
@@ -39,6 +33,7 @@ from restaurante.core.exceptions import (
 # 07.01 — CONSULTA GENERAL DE PAGOS
 # ------------------------------------------------------------
 
+
 def ver_pagos(
     pedido_id=None,
     cliente_id=None,
@@ -46,7 +41,7 @@ def ver_pagos(
     fecha_desde=None,
     fecha_hasta=None,
     limit=10,
-    offset=0
+    offset=0,
 ):
     """
     Consulta los pagos registrados en el restaurante.
@@ -115,14 +110,10 @@ def ver_pagos(
     # 1. Validar los parámetros de paginación.
 
     if type(limit) is not int or not 1 <= limit <= 100:
-        raise ValidationError(
-            "El límite debe estar entre 1 y 100."
-        )
+        raise ValidationError("El límite debe estar entre 1 y 100.")
 
     if type(offset) is not int or offset < 0:
-        raise ValidationError(
-            "El desplazamiento no puede ser negativo."
-        )
+        raise ValidationError("El desplazamiento no puede ser negativo.")
 
     # 2. Preparar las condiciones de filtrado.
 
@@ -131,17 +122,10 @@ def ver_pagos(
 
     # 3. Validar los identificadores opcionales.
 
-    for campo, valor in (
-        ("pedido_id", pedido_id),
-        ("cliente_id", cliente_id)
-    ):
-
+    for campo, valor in (("pedido_id", pedido_id), ("cliente_id", cliente_id)):
         if valor is not None:
-
             if type(valor) is not int or valor <= 0:
-                raise ValidationError(
-                    f"El campo {campo} no es válido."
-                )
+                raise ValidationError(f"El campo {campo} no es válido.")
 
             condiciones.append(f"p.{campo} = %s")
             parametros.append(valor)
@@ -149,12 +133,8 @@ def ver_pagos(
     # 4. Validar el método de pago.
 
     if metodo_pago is not None:
-
         if metodo_pago not in ("efectivo", "tarjeta"):
-            raise ValidationError(
-                "El método de pago debe ser "
-                "efectivo o tarjeta."
-            )
+            raise ValidationError("El método de pago debe ser efectivo o tarjeta.")
 
         condiciones.append("pg.metodo_pago = %s")
         parametros.append(metodo_pago)
@@ -163,18 +143,10 @@ def ver_pagos(
 
     fechas = {}
 
-    for campo, valor in (
-        ("fecha_desde", fecha_desde),
-        ("fecha_hasta", fecha_hasta)
-    ):
-
+    for campo, valor in (("fecha_desde", fecha_desde), ("fecha_hasta", fecha_hasta)):
         if valor is not None:
-
             if not isinstance(valor, str):
-                raise ValidationError(
-                    f"{campo} debe tener el formato "
-                    "YYYY-MM-DD."
-                )
+                raise ValidationError(f"{campo} debe tener el formato YYYY-MM-DD.")
 
             try:
                 fecha_validada = date.fromisoformat(valor)
@@ -183,10 +155,8 @@ def ver_pagos(
                     raise ValueError
 
             except ValueError as e:
-
                 raise ValidationError(
-                    f"{campo} debe ser una fecha válida "
-                    "con formato YYYY-MM-DD."
+                    f"{campo} debe ser una fecha válida con formato YYYY-MM-DD."
                 ) from e
 
             fechas[campo] = fecha_validada
@@ -194,22 +164,16 @@ def ver_pagos(
     # 6. Comprobar la coherencia del intervalo temporal.
 
     if fecha_desde is not None and fecha_hasta is not None:
-
         if fechas["fecha_desde"] > fechas["fecha_hasta"]:
-            raise ValidationError(
-                "La fecha inicial no puede ser posterior "
-                "a la fecha final."
-            )
+            raise ValidationError("La fecha inicial no puede ser posterior a la fecha final.")
 
     # 7. Incorporar los filtros temporales.
 
     if fecha_desde is not None:
-
         condiciones.append("DATE(pg.fecha_pago) >= %s")
         parametros.append(fechas["fecha_desde"])
 
     if fecha_hasta is not None:
-
         condiciones.append("DATE(pg.fecha_pago) <= %s")
         parametros.append(fechas["fecha_hasta"])
 
@@ -221,11 +185,7 @@ def ver_pagos(
             ON pg.pedido_id = p.pedido_id
     """
 
-    where = (
-        " WHERE " + " AND ".join(condiciones)
-        if condiciones
-        else ""
-    )
+    where = " WHERE " + " AND ".join(condiciones) if condiciones else ""
 
     # 9. Inicializar los recursos de conexión.
 
@@ -233,7 +193,6 @@ def ver_pagos(
     cursor = None
 
     try:
-
         # 10. Establecer la conexión a MySQL.
 
         conexion = get_connection()
@@ -241,11 +200,7 @@ def ver_pagos(
 
         # 11. Obtener el total de registros filtrados.
 
-        sql_total = (
-            "SELECT COUNT(*) AS total "
-            + relacion
-            + where
-        )
+        sql_total = "SELECT COUNT(*) AS total " + relacion + where
 
         cursor.execute(sql_total, tuple(parametros))
 
@@ -270,32 +225,20 @@ def ver_pagos(
             LIMIT %s OFFSET %s
         """
 
-        cursor.execute(
-            sql,
-            tuple(parametros + [limit, offset])
-        )
+        cursor.execute(sql, tuple(parametros + [limit, offset]))
 
         pagos = cursor.fetchall()
 
         # 13. Devolver los datos y la paginación.
 
-        return {
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "datos": pagos
-        }
+        return {"total": total, "limit": limit, "offset": offset, "datos": pagos}
 
     except mysql.connector.Error as e:
-
         # 14. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se han podido consultar los pagos."
-        ) from e
+        raise DatabaseError("No se han podido consultar los pagos.") from e
 
     finally:
-
         # 15. Liberar los recursos utilizados.
 
         try:
@@ -309,6 +252,7 @@ def ver_pagos(
 # ------------------------------------------------------------
 # 07.02 — CONSULTA INDIVIDUAL DE UN PAGO
 # ------------------------------------------------------------
+
 
 def ver_pago(pago_id):
     """
@@ -355,9 +299,7 @@ def ver_pago(pago_id):
     # 1. Validar el identificador recibido.
 
     if type(pago_id) is not int or pago_id <= 0:
-        raise ValidationError(
-            "Identificador de pago no válido."
-        )
+        raise ValidationError("Identificador de pago no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -365,7 +307,6 @@ def ver_pago(pago_id):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión a MySQL.
 
         conexion = get_connection()
@@ -396,24 +337,18 @@ def ver_pago(pago_id):
         # 6. Comprobar si existe el pago.
 
         if pago is None:
-            raise NotFoundError(
-                "Pago no encontrado."
-            )
+            raise NotFoundError("Pago no encontrado.")
 
         # 7. Devolver los datos del pago.
 
         return pago
 
     except mysql.connector.Error as e:
-
         # 8. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se ha podido consultar el pago."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el pago.") from e
 
     finally:
-
         # 9. Liberar los recursos utilizados.
 
         try:
@@ -427,6 +362,7 @@ def ver_pago(pago_id):
 # ------------------------------------------------------------
 # 07.03 — REGISTRO DE UN PAGO
 # ------------------------------------------------------------
+
 
 def registrar_pago(pedido_id, metodo_pago):
     """
@@ -495,16 +431,12 @@ def registrar_pago(pedido_id, metodo_pago):
     # 1. Validar el identificador del pedido.
 
     if type(pedido_id) is not int or pedido_id <= 0:
-        raise ValidationError(
-            "Identificador de pedido no válido."
-        )
+        raise ValidationError("Identificador de pedido no válido.")
 
     # 2. Validar el método de pago.
 
     if metodo_pago not in ("efectivo", "tarjeta"):
-        raise ValidationError(
-            "El método de pago debe ser efectivo o tarjeta."
-        )
+        raise ValidationError("El método de pago debe ser efectivo o tarjeta.")
 
     # 3. Inicializar los recursos de conexión.
 
@@ -512,7 +444,6 @@ def registrar_pago(pedido_id, metodo_pago):
     cursor = None
 
     try:
-
         # 4. Establecer la conexión e iniciar la transacción.
 
         conexion = get_connection()
@@ -538,7 +469,7 @@ def registrar_pago(pedido_id, metodo_pago):
             WHERE pedido_id = %s
             FOR UPDATE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         pedido = cursor.fetchone()
@@ -546,23 +477,17 @@ def registrar_pago(pedido_id, metodo_pago):
         # 6. Comprobar si existe el pedido.
 
         if pedido is None:
-            raise NotFoundError(
-                "Pedido no encontrado."
-            )
+            raise NotFoundError("Pedido no encontrado.")
 
         # 7. Comprobar el estado del pedido.
 
         if pedido["estado"] != "pendiente":
-            raise ConflictError(
-                "Solo se pueden pagar pedidos pendientes."
-            )
+            raise ConflictError("Solo se pueden pagar pedidos pendientes.")
 
         # 8. Comprobar que no tiene empleado asignado.
 
         if pedido["empleado_id"] is not None:
-            raise ConflictError(
-                "El pedido ya tiene un empleado asignado."
-            )
+            raise ConflictError("El pedido ya tiene un empleado asignado.")
 
         # 9. Comprobar si existe un pago asociado.
 
@@ -573,13 +498,11 @@ def registrar_pago(pedido_id, metodo_pago):
             WHERE pedido_id = %s
             FOR UPDATE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         if cursor.fetchone() is not None:
-            raise ConflictError(
-                "El pedido ya tiene un pago registrado."
-            )
+            raise ConflictError("El pedido ya tiene un pago registrado.")
 
         # 10. Obtener el importe directamente del pedido.
         #
@@ -599,11 +522,7 @@ def registrar_pago(pedido_id, metodo_pago):
             )
             VALUES (%s, %s, %s)
             """,
-            (
-                pedido_id,
-                importe,
-                metodo_pago
-            )
+            (pedido_id, importe, metodo_pago),
         )
 
         # 12. Recuperar el pago_id generado.
@@ -621,7 +540,7 @@ def registrar_pago(pedido_id, metodo_pago):
             SET estado = 'confirmado'
             WHERE pedido_id = %s
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         # 14. Recuperar los datos del pago registrado.
@@ -642,7 +561,7 @@ def registrar_pago(pedido_id, metodo_pago):
                 ON pg.pedido_id = p.pedido_id
             WHERE pg.pago_id = %s
             """,
-            (pago_id,)
+            (pago_id,),
         )
 
         pago = cursor.fetchone()
@@ -656,7 +575,6 @@ def registrar_pago(pedido_id, metodo_pago):
         return pago
 
     except (NotFoundError, ConflictError):
-
         # 17. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -665,7 +583,6 @@ def registrar_pago(pedido_id, metodo_pago):
         raise
 
     except mysql.connector.Error as e:
-
         # 18. Revertir los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -677,22 +594,16 @@ def registrar_pago(pedido_id, metodo_pago):
         # protege frente a pagos duplicados.
 
         if e.errno == 1062:
-            raise ConflictError(
-                "El pedido ya tiene un pago registrado."
-            ) from e
+            raise ConflictError("El pedido ya tiene un pago registrado.") from e
 
         if e.errno in (1205, 1213):
             raise ConflictError(
-                "Conflicto durante el registro del pago. "
-                "Inténtelo de nuevo."
+                "Conflicto durante el registro del pago. Inténtelo de nuevo."
             ) from e
 
-        raise DatabaseError(
-            "No se ha podido registrar el pago."
-        ) from e
+        raise DatabaseError("No se ha podido registrar el pago.") from e
 
     finally:
-
         # 19. Liberar los recursos utilizados.
 
         try:
@@ -701,5 +612,3 @@ def registrar_pago(pedido_id, metodo_pago):
         finally:
             if conexion is not None:
                 conexion.close()
-
-

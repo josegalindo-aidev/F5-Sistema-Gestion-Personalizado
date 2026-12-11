@@ -1,16 +1,10 @@
-import mysql.connector
+from datetime import date
 from decimal import Decimal
 
-from datetime import date, datetime
+import mysql.connector
 
+from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
 from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    NotFoundError,
-    ConflictError,
-    DatabaseError
-)
-
 
 # ============================================================
 # MÓDULO 06 — GESTIÓN DE PEDIDOS
@@ -41,6 +35,7 @@ from restaurante.core.exceptions import (
 # 06.01 — CONSULTA GENERAL DE PEDIDOS
 # ------------------------------------------------------------
 
+
 def ver_pedidos(
     cliente_id=None,
     empleado_id=None,
@@ -48,7 +43,7 @@ def ver_pedidos(
     fecha=None,
     sin_asignar=False,
     limit=10,
-    offset=0
+    offset=0,
 ):
     """
     Consulta los pedidos registrados en el restaurante.
@@ -112,14 +107,10 @@ def ver_pedidos(
     # 1. Validar los parámetros de paginación.
 
     if type(limit) is not int or not 1 <= limit <= 100:
-        raise ValidationError(
-            "El límite debe estar entre 1 y 100."
-        )
+        raise ValidationError("El límite debe estar entre 1 y 100.")
 
     if type(offset) is not int or offset < 0:
-        raise ValidationError(
-            "El desplazamiento no puede ser negativo."
-        )
+        raise ValidationError("El desplazamiento no puede ser negativo.")
 
     # 2. Preparar las condiciones de filtrado.
 
@@ -128,17 +119,10 @@ def ver_pedidos(
 
     # 3. Validar los identificadores opcionales.
 
-    for campo, valor in (
-        ("cliente_id", cliente_id),
-        ("empleado_id", empleado_id)
-    ):
-
+    for campo, valor in (("cliente_id", cliente_id), ("empleado_id", empleado_id)):
         if valor is not None:
-
             if type(valor) is not int or valor <= 0:
-                raise ValidationError(
-                    f"El campo {campo} no es válido."
-                )
+                raise ValidationError(f"El campo {campo} no es válido.")
 
             condiciones.append(f"p.{campo} = %s")
             parametros.append(valor)
@@ -146,15 +130,8 @@ def ver_pedidos(
     # 4. Validar el filtro por estado.
 
     if estado is not None:
-
-        if estado not in (
-            "pendiente",
-            "confirmado",
-            "finalizado"
-        ):
-            raise ValidationError(
-                "Estado del pedido no válido."
-            )
+        if estado not in ("pendiente", "confirmado", "finalizado"):
+            raise ValidationError("Estado del pedido no válido.")
 
         condiciones.append("p.estado = %s")
         parametros.append(estado)
@@ -162,11 +139,8 @@ def ver_pedidos(
     # 5. Validar el filtro por fecha.
 
     if fecha is not None:
-
         if not isinstance(fecha, str):
-            raise ValidationError(
-                "La fecha debe tener el formato YYYY-MM-DD."
-            )
+            raise ValidationError("La fecha debe tener el formato YYYY-MM-DD.")
 
         try:
             fecha_validada = date.fromisoformat(fecha)
@@ -175,10 +149,7 @@ def ver_pedidos(
                 raise ValueError
 
         except ValueError as e:
-
-            raise ValidationError(
-                "La fecha debe tener el formato YYYY-MM-DD."
-            ) from e
+            raise ValidationError("La fecha debe tener el formato YYYY-MM-DD.") from e
 
         condiciones.append("DATE(p.fecha) = %s")
         parametros.append(fecha_validada)
@@ -186,17 +157,11 @@ def ver_pedidos(
     # 6. Validar el filtro de pedidos sin asignar.
 
     if type(sin_asignar) is not bool:
-        raise ValidationError(
-            "sin_asignar debe ser un valor booleano."
-        )
+        raise ValidationError("sin_asignar debe ser un valor booleano.")
 
     if sin_asignar:
-
         if empleado_id is not None:
-            raise ValidationError(
-                "No se puede combinar empleado_id "
-                "con sin_asignar=True."
-            )
+            raise ValidationError("No se puede combinar empleado_id con sin_asignar=True.")
 
         condiciones.append("p.empleado_id IS NULL")
 
@@ -206,11 +171,7 @@ def ver_pedidos(
         FROM pedidos p
     """
 
-    where = (
-        " WHERE " + " AND ".join(condiciones)
-        if condiciones
-        else ""
-    )
+    where = " WHERE " + " AND ".join(condiciones) if condiciones else ""
 
     # 8. Inicializar los recursos de conexión.
 
@@ -218,7 +179,6 @@ def ver_pedidos(
     cursor = None
 
     try:
-
         # 9. Establecer la conexión a MySQL.
 
         conexion = get_connection()
@@ -226,11 +186,7 @@ def ver_pedidos(
 
         # 10. Obtener el total de registros filtrados.
 
-        sql_total = (
-            "SELECT COUNT(*) AS total "
-            + relacion
-            + where
-        )
+        sql_total = "SELECT COUNT(*) AS total " + relacion + where
 
         cursor.execute(sql_total, tuple(parametros))
 
@@ -256,32 +212,20 @@ def ver_pedidos(
             LIMIT %s OFFSET %s
         """
 
-        cursor.execute(
-            sql,
-            tuple(parametros + [limit, offset])
-        )
+        cursor.execute(sql, tuple(parametros + [limit, offset]))
 
         pedidos = cursor.fetchall()
 
         # 12. Devolver los datos y la paginación.
 
-        return {
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "datos": pedidos
-        }
+        return {"total": total, "limit": limit, "offset": offset, "datos": pedidos}
 
     except mysql.connector.Error as e:
-
         # 13. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se han podido consultar los pedidos."
-        ) from e
+        raise DatabaseError("No se han podido consultar los pedidos.") from e
 
     finally:
-
         # 14. Liberar los recursos utilizados.
 
         try:
@@ -295,6 +239,7 @@ def ver_pedidos(
 # ------------------------------------------------------------
 # 06.02 — CONSULTA INDIVIDUAL DE UN PEDIDO
 # ------------------------------------------------------------
+
 
 def ver_pedido(pedido_id):
     """
@@ -360,9 +305,7 @@ def ver_pedido(pedido_id):
     # 1. Validar el identificador recibido.
 
     if type(pedido_id) is not int or pedido_id <= 0:
-        raise ValidationError(
-            "Identificador de pedido no válido."
-        )
+        raise ValidationError("Identificador de pedido no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -370,16 +313,13 @@ def ver_pedido(pedido_id):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión e iniciar
         # una transacción de lectura consistente.
 
         conexion = get_connection()
 
         conexion.start_transaction(
-            consistent_snapshot=True,
-            isolation_level="REPEATABLE READ",
-            readonly=True
+            consistent_snapshot=True, isolation_level="REPEATABLE READ", readonly=True
         )
 
         cursor = conexion.cursor(dictionary=True)
@@ -406,9 +346,7 @@ def ver_pedido(pedido_id):
         # 5. Comprobar si existe el pedido.
 
         if pedido is None:
-            raise NotFoundError(
-                "Pedido no encontrado."
-            )
+            raise NotFoundError("Pedido no encontrado.")
 
         # 6. Consultar todos los detalles del pedido.
         #
@@ -446,7 +384,6 @@ def ver_pedido(pedido_id):
         return pedido
 
     except NotFoundError:
-
         # 10. Finalizar la transacción ante
         # la ausencia del pedido solicitado.
 
@@ -456,18 +393,14 @@ def ver_pedido(pedido_id):
         raise
 
     except mysql.connector.Error as e:
-
         # 11. Gestionar los errores internos de MySQL.
 
         if conexion is not None:
             conexion.rollback()
 
-        raise DatabaseError(
-            "No se ha podido consultar el pedido."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el pedido.") from e
 
     finally:
-
         # 12. Liberar los recursos utilizados.
 
         try:
@@ -477,9 +410,11 @@ def ver_pedido(pedido_id):
             if conexion is not None:
                 conexion.close()
 
+
 # ------------------------------------------------------------
 # 06.03 — CREACIÓN DE UN PEDIDO
 # ------------------------------------------------------------
+
 
 def crear_pedido(cliente_id, menus):
     """
@@ -565,16 +500,12 @@ def crear_pedido(cliente_id, menus):
     # 1. Validar el identificador del cliente.
 
     if type(cliente_id) is not int or cliente_id <= 0:
-        raise ValidationError(
-            "Identificador de cliente no válido."
-        )
+        raise ValidationError("Identificador de cliente no válido.")
 
     # 2. Validar la lista de menús.
 
     if not isinstance(menus, list) or not menus:
-        raise ValidationError(
-            "El pedido debe contener al menos un menú."
-        )
+        raise ValidationError("El pedido debe contener al menos un menú.")
 
     # 3. Validar los detalles y agrupar menús repetidos.
     #
@@ -586,42 +517,27 @@ def crear_pedido(cliente_id, menus):
     cantidades = {}
 
     for menu in menus:
-
         if not isinstance(menu, dict):
-            raise ValidationError(
-                "Cada menú debe ser un diccionario."
-            )
+            raise ValidationError("Cada menú debe ser un diccionario.")
 
         if set(menu) != {"menu_id", "cantidad"}:
-            raise ValidationError(
-                "Cada menú debe contener únicamente "
-                "menu_id y cantidad."
-            )
+            raise ValidationError("Cada menú debe contener únicamente menu_id y cantidad.")
 
         menu_id = menu["menu_id"]
         cantidad = menu["cantidad"]
 
         if type(menu_id) is not int or menu_id <= 0:
-            raise ValidationError(
-                "Identificador de menú no válido."
-            )
+            raise ValidationError("Identificador de menú no válido.")
 
         if type(cantidad) is not int or cantidad <= 0:
-            raise ValidationError(
-                "La cantidad debe ser un entero positivo."
-            )
+            raise ValidationError("La cantidad debe ser un entero positivo.")
 
-        cantidades[menu_id] = (
-            cantidades.get(menu_id, 0) + cantidad
-        )
+        cantidades[menu_id] = cantidades.get(menu_id, 0) + cantidad
 
         # Evitar superar el rango de INT de MySQL.
 
         if cantidades[menu_id] > 2147483647:
-            raise ValidationError(
-                "La cantidad del menú supera "
-                "el máximo permitido."
-            )
+            raise ValidationError("La cantidad del menú supera el máximo permitido.")
 
     # 4. Inicializar los recursos de conexión.
 
@@ -632,14 +548,11 @@ def crear_pedido(cliente_id, menus):
     nombre_bloqueo = "restaurante.crear_pedido"
 
     try:
-
         # 5. Establecer la conexión e iniciar la transacción.
 
         conexion = get_connection()
 
-        conexion.start_transaction(
-            isolation_level="READ COMMITTED"
-        )
+        conexion.start_transaction(isolation_level="READ COMMITTED")
 
         cursor = conexion.cursor(dictionary=True)
 
@@ -655,21 +568,16 @@ def crear_pedido(cliente_id, menus):
             """
             SELECT GET_LOCK(%s, %s) AS bloqueo
             """,
-            (nombre_bloqueo, 10)
+            (nombre_bloqueo, 10),
         )
 
         resultado_bloqueo = cursor.fetchone()
 
         if resultado_bloqueo["bloqueo"] == 0:
-            raise ConflictError(
-                "El sistema está ocupado. "
-                "Inténtelo de nuevo."
-            )
+            raise ConflictError("El sistema está ocupado. Inténtelo de nuevo.")
 
         if resultado_bloqueo["bloqueo"] != 1:
-            raise DatabaseError(
-                "No se ha podido obtener el bloqueo."
-            )
+            raise DatabaseError("No se ha podido obtener el bloqueo.")
 
         bloqueo_obtenido = True
 
@@ -682,13 +590,11 @@ def crear_pedido(cliente_id, menus):
             WHERE cliente_id = %s
             FOR SHARE
             """,
-            (cliente_id,)
+            (cliente_id,),
         )
 
         if cursor.fetchone() is None:
-            raise NotFoundError(
-                "Cliente no encontrado."
-            )
+            raise NotFoundError("Cliente no encontrado.")
 
         # 8. Preparar el importe y los detalles.
 
@@ -701,7 +607,6 @@ def crear_pedido(cliente_id, menus):
         # para reducir posibles conflictos de bloqueo.
 
         for menu_id in sorted(cantidades):
-
             cursor.execute(
                 """
                 SELECT
@@ -732,22 +637,18 @@ def crear_pedido(cliente_id, menus):
 
                 FOR SHARE
                 """,
-                (menu_id,)
+                (menu_id,),
             )
 
             menu = cursor.fetchone()
 
             if menu is None:
-                raise NotFoundError(
-                    f"Menú {menu_id} no encontrado."
-                )
+                raise NotFoundError(f"Menú {menu_id} no encontrado.")
 
             # 10. Comprobar la disponibilidad del menú.
 
             if menu["menu_activo"] != 1:
-                raise ConflictError(
-                    f"El menú {menu_id} no está activo."
-                )
+                raise ConflictError(f"El menú {menu_id} no está activo.")
 
             if not all(
                 menu[campo] == 1
@@ -755,13 +656,10 @@ def crear_pedido(cliente_id, menus):
                     "entrante_disponible",
                     "principal_disponible",
                     "postre_disponible",
-                    "bebida_disponible"
+                    "bebida_disponible",
                 )
             ):
-                raise ConflictError(
-                    f"El menú {menu_id} contiene "
-                    "platos no disponibles."
-                )
+                raise ConflictError(f"El menú {menu_id} contiene platos no disponibles.")
 
             # 11. Calcular el subtotal utilizando
             # el precio almacenado en la base de datos.
@@ -773,13 +671,15 @@ def crear_pedido(cliente_id, menus):
 
             importe += subtotal
 
-            detalles.append({
-                "menu_id": menu_id,
-                "nombre_menu": menu["nombre_menu"],
-                "cantidad": cantidad,
-                "precio_unitario": precio_unitario,
-                "subtotal": subtotal
-            })
+            detalles.append(
+                {
+                    "menu_id": menu_id,
+                    "nombre_menu": menu["nombre_menu"],
+                    "cantidad": cantidad,
+                    "precio_unitario": precio_unitario,
+                    "subtotal": subtotal,
+                }
+            )
 
         # 12. Validar el importe total.
         #
@@ -787,9 +687,7 @@ def crear_pedido(cliente_id, menus):
         # de 99999999.99.
 
         if not Decimal("0.00") < importe <= Decimal("99999999.99"):
-            raise ValidationError(
-                "El importe total del pedido no es válido."
-            )
+            raise ValidationError("El importe total del pedido no es válido.")
 
         # 13. Obtener la fecha y hora desde MySQL.
         #
@@ -817,7 +715,7 @@ def crear_pedido(cliente_id, menus):
             FROM pedidos
             WHERE DATE(fecha) = %s
             """,
-            (fecha.date(),)
+            (fecha.date(),),
         )
 
         num_pedido = cursor.fetchone()["siguiente_numero"]
@@ -843,12 +741,7 @@ def crear_pedido(cliente_id, menus):
                 'pendiente'
             )
             """,
-            (
-                cliente_id,
-                num_pedido,
-                fecha,
-                importe
-            )
+            (cliente_id, num_pedido, fecha, importe),
         )
 
         # 16. Recuperar el pedido_id generado.
@@ -861,12 +754,7 @@ def crear_pedido(cliente_id, menus):
         # constituye una clave primaria única.
 
         registros = [
-            (
-                pedido_id,
-                detalle["menu_id"],
-                detalle["cantidad"],
-                detalle["precio_unitario"]
-            )
+            (pedido_id, detalle["menu_id"], detalle["cantidad"], detalle["precio_unitario"])
             for detalle in detalles
         ]
 
@@ -882,7 +770,7 @@ def crear_pedido(cliente_id, menus):
             )
             VALUES (%s, %s, %s, %s)
             """,
-            registros
+            registros,
         )
 
         # 19. Preparar los datos del pedido creado.
@@ -895,7 +783,7 @@ def crear_pedido(cliente_id, menus):
             "fecha": fecha,
             "importe": importe,
             "estado": "pendiente",
-            "detalles": detalles
+            "detalles": detalles,
         }
 
         # 20. Confirmar la creación del pedido completo.
@@ -906,13 +794,7 @@ def crear_pedido(cliente_id, menus):
 
         return pedido
 
-    except (
-        ValidationError,
-        NotFoundError,
-        ConflictError,
-        DatabaseError
-    ):
-
+    except (ValidationError, NotFoundError, ConflictError, DatabaseError):
         # 22. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -921,7 +803,6 @@ def crear_pedido(cliente_id, menus):
         raise
 
     except mysql.connector.Error as e:
-
         # 23. Revertir los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -929,16 +810,12 @@ def crear_pedido(cliente_id, menus):
 
         if e.errno in (1062, 1205, 1213):
             raise ConflictError(
-                "Conflicto durante la creación del pedido. "
-                "Inténtelo de nuevo."
+                "Conflicto durante la creación del pedido. Inténtelo de nuevo."
             ) from e
 
-        raise DatabaseError(
-            "No se ha podido crear el pedido."
-        ) from e
+        raise DatabaseError("No se ha podido crear el pedido.") from e
 
     finally:
-
         # 24. Liberar el bloqueo nombrado.
         #
         # GET_LOCK no se libera automáticamente
@@ -946,18 +823,16 @@ def crear_pedido(cliente_id, menus):
 
         try:
             if bloqueo_obtenido and cursor is not None:
-
                 cursor.execute(
                     """
                     SELECT RELEASE_LOCK(%s) AS liberado
                     """,
-                    (nombre_bloqueo,)
+                    (nombre_bloqueo,),
                 )
 
                 cursor.fetchone()
 
         finally:
-
             # 25. Liberar los recursos utilizados.
 
             try:
@@ -971,6 +846,7 @@ def crear_pedido(cliente_id, menus):
 # ------------------------------------------------------------
 # 06.04 — ELIMINACIÓN CONDICIONADA DE UN PEDIDO
 # ------------------------------------------------------------
+
 
 def eliminar_pedido(pedido_id):
     """
@@ -1035,9 +911,7 @@ def eliminar_pedido(pedido_id):
     # 1. Validar el identificador recibido.
 
     if type(pedido_id) is not int or pedido_id <= 0:
-        raise ValidationError(
-            "Identificador de pedido no válido."
-        )
+        raise ValidationError("Identificador de pedido no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -1045,7 +919,6 @@ def eliminar_pedido(pedido_id):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión e iniciar la transacción.
 
         conexion = get_connection()
@@ -1069,7 +942,7 @@ def eliminar_pedido(pedido_id):
             WHERE pedido_id = %s
             FOR UPDATE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         pedido = cursor.fetchone()
@@ -1077,24 +950,17 @@ def eliminar_pedido(pedido_id):
         # 5. Comprobar si existe el pedido.
 
         if pedido is None:
-            raise NotFoundError(
-                "Pedido no encontrado."
-            )
+            raise NotFoundError("Pedido no encontrado.")
 
         # 6. Comprobar el estado del pedido.
 
         if pedido["estado"] != "pendiente":
-            raise ConflictError(
-                "Solo se pueden eliminar pedidos pendientes."
-            )
+            raise ConflictError("Solo se pueden eliminar pedidos pendientes.")
 
         # 7. Comprobar que no tiene empleado asignado.
 
         if pedido["empleado_id"] is not None:
-            raise ConflictError(
-                "No se puede eliminar un pedido "
-                "con empleado asignado."
-            )
+            raise ConflictError("No se puede eliminar un pedido con empleado asignado.")
 
         # 8. Comprobar si existe un pago asociado.
 
@@ -1105,13 +971,11 @@ def eliminar_pedido(pedido_id):
             WHERE pedido_id = %s
             FOR UPDATE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         if cursor.fetchone() is not None:
-            raise ConflictError(
-                "No se puede eliminar un pedido pagado."
-            )
+            raise ConflictError("No se puede eliminar un pedido pagado.")
 
         # 9. Recuperar los detalles antes de eliminarlos.
 
@@ -1130,7 +994,7 @@ def eliminar_pedido(pedido_id):
             ORDER BY pm.menu_id
             FOR SHARE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         pedido["detalles"] = cursor.fetchall()
@@ -1148,7 +1012,7 @@ def eliminar_pedido(pedido_id):
             DELETE FROM pedido_menu
             WHERE pedido_id = %s
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         # 11. Eliminar la cabecera del pedido.
@@ -1158,7 +1022,7 @@ def eliminar_pedido(pedido_id):
             DELETE FROM pedidos
             WHERE pedido_id = %s
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         # 12. Confirmar ambas eliminaciones.
@@ -1170,7 +1034,6 @@ def eliminar_pedido(pedido_id):
         return pedido
 
     except (NotFoundError, ConflictError):
-
         # 14. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -1179,7 +1042,6 @@ def eliminar_pedido(pedido_id):
         raise
 
     except mysql.connector.Error as e:
-
         # 15. Revertir todos los cambios ante errores
         # internos de MySQL.
 
@@ -1188,22 +1050,17 @@ def eliminar_pedido(pedido_id):
 
         if e.errno == 1451:
             raise ConflictError(
-                "No se puede eliminar el pedido "
-                "porque tiene registros asociados."
+                "No se puede eliminar el pedido porque tiene registros asociados."
             ) from e
 
         if e.errno in (1205, 1213):
             raise ConflictError(
-                "Conflicto durante la eliminación del pedido. "
-                "Inténtelo de nuevo."
+                "Conflicto durante la eliminación del pedido. Inténtelo de nuevo."
             ) from e
 
-        raise DatabaseError(
-            "No se ha podido eliminar el pedido."
-        ) from e
+        raise DatabaseError("No se ha podido eliminar el pedido.") from e
 
     finally:
-
         # 16. Liberar los recursos utilizados.
 
         try:
@@ -1213,9 +1070,11 @@ def eliminar_pedido(pedido_id):
             if conexion is not None:
                 conexion.close()
 
+
 # ------------------------------------------------------------
 # 06.05 — RECLAMACIÓN DE UN PEDIDO
 # ------------------------------------------------------------
+
 
 def reclamar_pedido(pedido_id, empleado_id):
     """
@@ -1284,15 +1143,9 @@ def reclamar_pedido(pedido_id, empleado_id):
 
     # 1. Validar los identificadores recibidos.
 
-    for campo, valor in (
-        ("pedido_id", pedido_id),
-        ("empleado_id", empleado_id)
-    ):
-
+    for campo, valor in (("pedido_id", pedido_id), ("empleado_id", empleado_id)):
         if type(valor) is not int or valor <= 0:
-            raise ValidationError(
-                f"El campo {campo} no es válido."
-            )
+            raise ValidationError(f"El campo {campo} no es válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -1300,7 +1153,6 @@ def reclamar_pedido(pedido_id, empleado_id):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión e iniciar la transacción.
 
         conexion = get_connection()
@@ -1323,13 +1175,11 @@ def reclamar_pedido(pedido_id, empleado_id):
                 AND r.tipo_roles IN ('empleado', 'admin')
             FOR SHARE
             """,
-            (empleado_id,)
+            (empleado_id,),
         )
 
         if cursor.fetchone() is None:
-            raise NotFoundError(
-                "Empleado no encontrado."
-            )
+            raise NotFoundError("Empleado no encontrado.")
 
         # 5. Consultar y bloquear el pedido.
 
@@ -1347,7 +1197,7 @@ def reclamar_pedido(pedido_id, empleado_id):
             WHERE pedido_id = %s
             FOR UPDATE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         pedido = cursor.fetchone()
@@ -1355,23 +1205,17 @@ def reclamar_pedido(pedido_id, empleado_id):
         # 6. Comprobar si existe el pedido.
 
         if pedido is None:
-            raise NotFoundError(
-                "Pedido no encontrado."
-            )
+            raise NotFoundError("Pedido no encontrado.")
 
         # 7. Comprobar el estado del pedido.
 
         if pedido["estado"] != "confirmado":
-            raise ConflictError(
-                "Solo se pueden reclamar pedidos confirmados."
-            )
+            raise ConflictError("Solo se pueden reclamar pedidos confirmados.")
 
         # 8. Comprobar que no tiene empleado asignado.
 
         if pedido["empleado_id"] is not None:
-            raise ConflictError(
-                "El pedido ya tiene un empleado asignado."
-            )
+            raise ConflictError("El pedido ya tiene un empleado asignado.")
 
         # 9. Comprobar que existe un pago asociado.
 
@@ -1382,23 +1226,18 @@ def reclamar_pedido(pedido_id, empleado_id):
             WHERE pedido_id = %s
             FOR SHARE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         pago = cursor.fetchone()
 
         if pago is None:
-            raise ConflictError(
-                "El pedido no tiene un pago asociado."
-            )
+            raise ConflictError("El pedido no tiene un pago asociado.")
 
         # 10. Comprobar la consistencia del importe.
 
         if pago["importe"] != pedido["importe"]:
-            raise ConflictError(
-                "El importe del pago no coincide "
-                "con el importe del pedido."
-            )
+            raise ConflictError("El importe del pago no coincide con el importe del pedido.")
 
         # 11. Asignar el pedido al empleado.
         #
@@ -1410,7 +1249,7 @@ def reclamar_pedido(pedido_id, empleado_id):
             SET empleado_id = %s
             WHERE pedido_id = %s
             """,
-            (empleado_id, pedido_id)
+            (empleado_id, pedido_id),
         )
 
         # 12. Actualizar los datos de retorno.
@@ -1426,7 +1265,6 @@ def reclamar_pedido(pedido_id, empleado_id):
         return pedido
 
     except (NotFoundError, ConflictError):
-
         # 15. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -1435,7 +1273,6 @@ def reclamar_pedido(pedido_id, empleado_id):
         raise
 
     except mysql.connector.Error as e:
-
         # 16. Revertir los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -1443,16 +1280,12 @@ def reclamar_pedido(pedido_id, empleado_id):
 
         if e.errno in (1205, 1213):
             raise ConflictError(
-                "Conflicto durante la reclamación del pedido. "
-                "Inténtelo de nuevo."
+                "Conflicto durante la reclamación del pedido. Inténtelo de nuevo."
             ) from e
 
-        raise DatabaseError(
-            "No se ha podido reclamar el pedido."
-        ) from e
+        raise DatabaseError("No se ha podido reclamar el pedido.") from e
 
     finally:
-
         # 17. Liberar los recursos utilizados.
 
         try:
@@ -1466,6 +1299,7 @@ def reclamar_pedido(pedido_id, empleado_id):
 # ------------------------------------------------------------
 # 06.06 — FINALIZACIÓN DE UN PEDIDO
 # ------------------------------------------------------------
+
 
 def finalizar_pedido(pedido_id, empleado_id):
     """
@@ -1537,15 +1371,9 @@ def finalizar_pedido(pedido_id, empleado_id):
 
     # 1. Validar los identificadores recibidos.
 
-    for campo, valor in (
-        ("pedido_id", pedido_id),
-        ("empleado_id", empleado_id)
-    ):
-
+    for campo, valor in (("pedido_id", pedido_id), ("empleado_id", empleado_id)):
         if type(valor) is not int or valor <= 0:
-            raise ValidationError(
-                f"El campo {campo} no es válido."
-            )
+            raise ValidationError(f"El campo {campo} no es válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -1553,7 +1381,6 @@ def finalizar_pedido(pedido_id, empleado_id):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión e iniciar la transacción.
 
         conexion = get_connection()
@@ -1576,13 +1403,11 @@ def finalizar_pedido(pedido_id, empleado_id):
                 AND r.tipo_roles IN ('empleado', 'admin')
             FOR SHARE
             """,
-            (empleado_id,)
+            (empleado_id,),
         )
 
         if cursor.fetchone() is None:
-            raise NotFoundError(
-                "Empleado no encontrado."
-            )
+            raise NotFoundError("Empleado no encontrado.")
 
         # 5. Consultar y bloquear el pedido.
 
@@ -1600,7 +1425,7 @@ def finalizar_pedido(pedido_id, empleado_id):
             WHERE pedido_id = %s
             FOR UPDATE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         pedido = cursor.fetchone()
@@ -1608,33 +1433,24 @@ def finalizar_pedido(pedido_id, empleado_id):
         # 6. Comprobar si existe el pedido.
 
         if pedido is None:
-            raise NotFoundError(
-                "Pedido no encontrado."
-            )
+            raise NotFoundError("Pedido no encontrado.")
 
         # 7. Comprobar el estado del pedido.
 
         if pedido["estado"] != "confirmado":
-            raise ConflictError(
-                "Solo se pueden finalizar pedidos confirmados."
-            )
+            raise ConflictError("Solo se pueden finalizar pedidos confirmados.")
 
         # 8. Comprobar que el pedido tiene
         # un empleado asignado.
 
         if pedido["empleado_id"] is None:
-            raise ConflictError(
-                "El pedido todavía no tiene "
-                "un empleado asignado."
-            )
+            raise ConflictError("El pedido todavía no tiene un empleado asignado.")
 
         # 9. Comprobar que el empleado es
         # el responsable del pedido.
 
         if pedido["empleado_id"] != empleado_id:
-            raise ConflictError(
-                "El pedido está asignado a otro empleado."
-            )
+            raise ConflictError("El pedido está asignado a otro empleado.")
 
         # 10. Comprobar que existe un pago asociado.
 
@@ -1645,23 +1461,18 @@ def finalizar_pedido(pedido_id, empleado_id):
             WHERE pedido_id = %s
             FOR SHARE
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         pago = cursor.fetchone()
 
         if pago is None:
-            raise ConflictError(
-                "El pedido no tiene un pago asociado."
-            )
+            raise ConflictError("El pedido no tiene un pago asociado.")
 
         # 11. Comprobar la consistencia del importe.
 
         if pago["importe"] != pedido["importe"]:
-            raise ConflictError(
-                "El importe del pago no coincide "
-                "con el importe del pedido."
-            )
+            raise ConflictError("El importe del pago no coincide con el importe del pedido.")
 
         # 12. Actualizar el estado del pedido.
 
@@ -1671,7 +1482,7 @@ def finalizar_pedido(pedido_id, empleado_id):
             SET estado = 'finalizado'
             WHERE pedido_id = %s
             """,
-            (pedido_id,)
+            (pedido_id,),
         )
 
         # 13. Actualizar los datos de retorno.
@@ -1687,7 +1498,6 @@ def finalizar_pedido(pedido_id, empleado_id):
         return pedido
 
     except (NotFoundError, ConflictError):
-
         # 16. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -1696,7 +1506,6 @@ def finalizar_pedido(pedido_id, empleado_id):
         raise
 
     except mysql.connector.Error as e:
-
         # 17. Revertir los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -1704,16 +1513,12 @@ def finalizar_pedido(pedido_id, empleado_id):
 
         if e.errno in (1205, 1213):
             raise ConflictError(
-                "Conflicto durante la finalización del pedido. "
-                "Inténtelo de nuevo."
+                "Conflicto durante la finalización del pedido. Inténtelo de nuevo."
             ) from e
 
-        raise DatabaseError(
-            "No se ha podido finalizar el pedido."
-        ) from e
+        raise DatabaseError("No se ha podido finalizar el pedido.") from e
 
     finally:
-
         # 18. Liberar los recursos utilizados.
 
         try:
@@ -1722,5 +1527,3 @@ def finalizar_pedido(pedido_id, empleado_id):
         finally:
             if conexion is not None:
                 conexion.close()
-
-

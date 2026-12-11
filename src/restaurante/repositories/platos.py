@@ -1,19 +1,14 @@
-import mysql.connector
-
-from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    NotFoundError,
-    ConflictError,
-    DatabaseError
-)
 from decimal import Decimal, InvalidOperation
 
+import mysql.connector
 
+from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.connection import get_connection
 
 # ============================================================
 # MÓDULO 01 — GESTIÓN DE PLATOS
 # ============================================================
+
 
 def ver_platos(tipo=None, disponible=None, limit=10, offset=0):
     """
@@ -120,34 +115,22 @@ def ver_platos(tipo=None, disponible=None, limit=10, offset=0):
 
         sql_datos = (
             "SELECT plato_id, nombre_plato, tipo, precio, disponible "
-            "FROM platos"
-            + where
-            + " ORDER BY plato_id LIMIT %s OFFSET %s"
+            "FROM platos" + where + " ORDER BY plato_id LIMIT %s OFFSET %s"
         )
 
-        cursor.execute(
-            sql_datos,
-            tuple(parametros + [limit, offset])
-        )
+        cursor.execute(sql_datos, tuple(parametros + [limit, offset]))
 
         platos = cursor.fetchall()
 
         # 7. Devolver los datos y la información de paginación.
 
-        return {
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "datos": platos
-        }
+        return {"total": total, "limit": limit, "offset": offset, "datos": platos}
 
     except mysql.connector.Error as e:
         # 8. Convertir el error de MySQL en una excepción
         # propia del proyecto, sin exponer detalles internos.
 
-        raise DatabaseError(
-            "No se ha podido consultar los platos."
-        ) from e
+        raise DatabaseError("No se ha podido consultar los platos.") from e
 
     finally:
         # 9. Liberar los recursos incluso si ocurre un error.
@@ -163,6 +146,7 @@ def ver_platos(tipo=None, disponible=None, limit=10, offset=0):
 # ------------------------------------------------------------
 # 01.02 — CONSULTA INDIVIDUAL DE UN PLATO
 # ------------------------------------------------------------
+
 
 def ver_plato(plato_id):
     """
@@ -230,9 +214,7 @@ def ver_plato(plato_id):
     except mysql.connector.Error as e:
         # 8. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se ha podido consultar el plato."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el plato.") from e
 
     finally:
         # 9. Liberar los recursos utilizados.
@@ -244,9 +226,11 @@ def ver_plato(plato_id):
             if conexion is not None:
                 conexion.close()
 
+
 # ------------------------------------------------------------
 # 01.03 — CREACIÓN DE UN PLATO
 # ------------------------------------------------------------
+
 
 def crear_plato(nombre_plato, tipo, precio, disponible=1):
     """
@@ -299,9 +283,7 @@ def crear_plato(nombre_plato, tipo, precio, disponible=1):
     nombre_plato = nombre_plato.strip()
 
     if not nombre_plato or len(nombre_plato) > 100:
-        raise ValidationError(
-            "El nombre debe contener entre 1 y 100 caracteres."
-        )
+        raise ValidationError("El nombre debe contener entre 1 y 100 caracteres.")
 
     # 2. Validar la categoría del plato.
 
@@ -316,15 +298,13 @@ def crear_plato(nombre_plato, tipo, precio, disponible=1):
     try:
         precio = Decimal(str(precio))
     except (InvalidOperation, ValueError):
-        raise ValidationError("Precio no válido.")
+        raise ValidationError("Precio no válido.") from None
 
     if not precio.is_finite() or not 0 <= precio <= Decimal("99999999.99"):
         raise ValidationError("Precio fuera del rango permitido.")
 
     if precio != precio.quantize(Decimal("0.01")):
-        raise ValidationError(
-            "El precio no puede tener más de dos decimales."
-        )
+        raise ValidationError("El precio no puede tener más de dos decimales.")
 
     precio = precio.quantize(Decimal("0.01"))
 
@@ -355,10 +335,7 @@ def crear_plato(nombre_plato, tipo, precio, disponible=1):
             VALUES (%s, %s, %s, %s)
         """
 
-        cursor.execute(
-            sql,
-            (nombre_plato, tipo, precio, disponible)
-        )
+        cursor.execute(sql, (nombre_plato, tipo, precio, disponible))
 
         # 8. Recuperar el identificador generado.
 
@@ -373,7 +350,7 @@ def crear_plato(nombre_plato, tipo, precio, disponible=1):
             FROM platos
             WHERE plato_id = %s
             """,
-            (plato_id,)
+            (plato_id,),
         )
 
         plato = cursor.fetchone()
@@ -393,9 +370,7 @@ def crear_plato(nombre_plato, tipo, precio, disponible=1):
         if conexion is not None:
             conexion.rollback()
 
-        raise DatabaseError(
-            "No se ha podido crear el plato."
-        ) from e
+        raise DatabaseError("No se ha podido crear el plato.") from e
 
     finally:
         # 13. Liberar los recursos utilizados.
@@ -412,13 +387,8 @@ def crear_plato(nombre_plato, tipo, precio, disponible=1):
 # 01.04 — ACTUALIZACIÓN PARCIAL DE UN PLATO
 # ------------------------------------------------------------
 
-def actualizar_plato(
-    plato_id,
-    nombre_plato=None,
-    tipo=None,
-    precio=None,
-    disponible=None
-):
+
+def actualizar_plato(plato_id, nombre_plato=None, tipo=None, precio=None, disponible=None):
     """
     Actualiza parcialmente los datos de un plato existente.
 
@@ -479,16 +449,13 @@ def actualizar_plato(
     # 2.1. Validar el nombre.
 
     if nombre_plato is not None:
-
         if not isinstance(nombre_plato, str):
             raise ValidationError("El nombre debe ser un texto.")
 
         nombre_plato = nombre_plato.strip()
 
         if not nombre_plato or len(nombre_plato) > 100:
-            raise ValidationError(
-                "El nombre debe contener entre 1 y 100 caracteres."
-            )
+            raise ValidationError("El nombre debe contener entre 1 y 100 caracteres.")
 
         campos.append("nombre_plato = %s")
         parametros.append(nombre_plato)
@@ -496,7 +463,6 @@ def actualizar_plato(
     # 2.2. Validar la categoría.
 
     if tipo is not None:
-
         tipos_validos = ("entrante", "principal", "postre", "bebida")
 
         if tipo not in tipos_validos:
@@ -508,19 +474,16 @@ def actualizar_plato(
     # 2.3. Validar el precio mediante Decimal.
 
     if precio is not None:
-
         try:
             precio = Decimal(str(precio))
         except (InvalidOperation, ValueError):
-            raise ValidationError("Precio no válido.")
+            raise ValidationError("Precio no válido.") from None
 
         if not precio.is_finite() or not 0 <= precio <= Decimal("99999999.99"):
             raise ValidationError("Precio fuera del rango permitido.")
 
         if precio != precio.quantize(Decimal("0.01")):
-            raise ValidationError(
-                "El precio no puede tener más de dos decimales."
-            )
+            raise ValidationError("El precio no puede tener más de dos decimales.")
 
         precio = precio.quantize(Decimal("0.01"))
 
@@ -530,7 +493,6 @@ def actualizar_plato(
     # 2.4. Validar la disponibilidad.
 
     if disponible is not None:
-
         if type(disponible) not in (int, bool) or disponible not in (0, 1):
             raise ValidationError("Disponibilidad no válida.")
 
@@ -540,9 +502,7 @@ def actualizar_plato(
     # 3. Comprobar que existe al menos un campo para modificar.
 
     if not campos:
-        raise ValidationError(
-            "Debe proporcionar al menos un campo para actualizar."
-        )
+        raise ValidationError("Debe proporcionar al menos un campo para actualizar.")
 
     # 4. Inicializar los recursos de conexión.
 
@@ -567,7 +527,7 @@ def actualizar_plato(
             WHERE plato_id = %s
             FOR UPDATE
             """,
-            (plato_id,)
+            (plato_id,),
         )
 
         plato_actual = cursor.fetchone()
@@ -580,7 +540,6 @@ def actualizar_plato(
         # las referencias a los menús.
 
         if tipo is not None and tipo != plato_actual["tipo"]:
-
             cursor.execute(
                 """
                 SELECT COUNT(*) AS total
@@ -590,31 +549,26 @@ def actualizar_plato(
                    OR postre = %s
                    OR bebida = %s
                 """,
-                (plato_id, plato_id, plato_id, plato_id)
+                (plato_id, plato_id, plato_id, plato_id),
             )
 
             referencias = cursor.fetchone()["total"]
 
             if referencias > 0:
                 raise ConflictError(
-                    "No se puede cambiar el tipo de un plato "
-                    "referenciado por un menú."
+                    "No se puede cambiar el tipo de un plato referenciado por un menú."
                 )
 
         # 8. Construir y ejecutar la sentencia UPDATE.
         # Los nombres de los campos están definidos en el código.
         # Los valores recibidos se pasan como parámetros SQL.
 
-        sql = (
-            "UPDATE platos SET "
-            + ", ".join(campos)
-            + " WHERE plato_id = %s"
-        )
+        sql = "UPDATE platos SET " + ", ".join(campos) + " WHERE plato_id = %s"
 
         parametros.append(plato_id)
 
         cursor.execute(sql, tuple(parametros))
-                # 8.1. Desactivar automáticamente los menús afectados.
+        # 8.1. Desactivar automáticamente los menús afectados.
         #
         # REGLA DE NEGOCIO:
         # Un menú activo debe contener cuatro platos disponibles.
@@ -628,7 +582,6 @@ def actualizar_plato(
         # para garantizar la coherencia de los datos.
 
         if disponible == 0:
-
             cursor.execute(
                 """
                 UPDATE menus
@@ -638,9 +591,8 @@ def actualizar_plato(
                    OR postre = %s
                    OR bebida = %s
                 """,
-                (plato_id, plato_id, plato_id, plato_id)
+                (plato_id, plato_id, plato_id, plato_id),
             )
-        
 
         # 9. Recuperar los datos actualizados.
 
@@ -650,7 +602,7 @@ def actualizar_plato(
             FROM platos
             WHERE plato_id = %s
             """,
-            (plato_id,)
+            (plato_id,),
         )
 
         plato_actualizado = cursor.fetchone()
@@ -675,9 +627,7 @@ def actualizar_plato(
         if conexion is not None:
             conexion.rollback()
 
-        raise DatabaseError(
-            "No se ha podido actualizar el plato."
-        ) from e
+        raise DatabaseError("No se ha podido actualizar el plato.") from e
 
     finally:
         # 13. Liberar los recursos utilizados.
@@ -693,6 +643,7 @@ def actualizar_plato(
 # ------------------------------------------------------------
 # 01.05 — ELIMINACIÓN DE UN PLATO
 # ------------------------------------------------------------
+
 
 def eliminar_plato(plato_id):
     """
@@ -761,7 +712,7 @@ def eliminar_plato(plato_id):
             WHERE plato_id = %s
             FOR UPDATE
             """,
-            (plato_id,)
+            (plato_id,),
         )
 
         plato = cursor.fetchone()
@@ -782,16 +733,13 @@ def eliminar_plato(plato_id):
                OR postre = %s
                OR bebida = %s
             """,
-            (plato_id, plato_id, plato_id, plato_id)
+            (plato_id, plato_id, plato_id, plato_id),
         )
 
         referencias = cursor.fetchone()["total"]
 
         if referencias > 0:
-            raise ConflictError(
-                "No se puede eliminar un plato "
-                "referenciado por un menú."
-            )
+            raise ConflictError("No se puede eliminar un plato referenciado por un menú.")
 
         # 6. Eliminar físicamente el plato.
 
@@ -800,7 +748,7 @@ def eliminar_plato(plato_id):
             DELETE FROM platos
             WHERE plato_id = %s
             """,
-            (plato_id,)
+            (plato_id,),
         )
 
         # 7. Confirmar la transacción.
@@ -829,13 +777,9 @@ def eliminar_plato(plato_id):
         # impide eliminar el registro referenciado.
 
         if e.errno == 1451:
-            raise ConflictError(
-                "No se puede eliminar un plato referenciado."
-            ) from e
+            raise ConflictError("No se puede eliminar un plato referenciado.") from e
 
-        raise DatabaseError(
-            "No se ha podido eliminar el plato."
-        ) from e
+        raise DatabaseError("No se ha podido eliminar el plato.") from e
 
     finally:
         # 11. Liberar los recursos utilizados.
@@ -846,5 +790,3 @@ def eliminar_plato(plato_id):
         finally:
             if conexion is not None:
                 conexion.close()
-
-

@@ -1,13 +1,9 @@
-import mysql.connector
-
 from datetime import date
 
-from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    DatabaseError
-)
+import mysql.connector
 
+from restaurante.core.exceptions import DatabaseError, ValidationError
+from restaurante.database.connection import get_connection
 
 # ============================================================
 # MÓDULO 08 — CIERRE DE CAJA
@@ -34,6 +30,7 @@ from restaurante.core.exceptions import (
 # ------------------------------------------------------------
 # 08.01 — CONSULTA DEL CIERRE DE CAJA DIARIO
 # ------------------------------------------------------------
+
 
 def cierre_caja(fecha=None):
     """
@@ -85,11 +82,8 @@ def cierre_caja(fecha=None):
     fecha_validada = None
 
     if fecha is not None:
-
         if not isinstance(fecha, str):
-            raise ValidationError(
-                "La fecha debe tener el formato YYYY-MM-DD."
-            )
+            raise ValidationError("La fecha debe tener el formato YYYY-MM-DD.")
 
         try:
             fecha_validada = date.fromisoformat(fecha)
@@ -98,11 +92,7 @@ def cierre_caja(fecha=None):
                 raise ValueError
 
         except ValueError as e:
-
-            raise ValidationError(
-                "La fecha debe ser válida y tener "
-                "el formato YYYY-MM-DD."
-            ) from e
+            raise ValidationError("La fecha debe ser válida y tener el formato YYYY-MM-DD.") from e
 
     # 2. Inicializar los recursos de conexión.
 
@@ -110,7 +100,6 @@ def cierre_caja(fecha=None):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión a MySQL.
 
         conexion = get_connection()
@@ -120,10 +109,7 @@ def cierre_caja(fecha=None):
         # si no se ha proporcionado una fecha.
 
         if fecha_validada is None:
-
-            cursor.execute(
-                "SELECT CURRENT_DATE AS fecha"
-            )
+            cursor.execute("SELECT CURRENT_DATE AS fecha")
 
             fecha_validada = cursor.fetchone()["fecha"]
 
@@ -192,21 +178,14 @@ def cierre_caja(fecha=None):
 
         # 6. Incorporar la fecha al resultado.
 
-        return {
-            "fecha": fecha_validada.isoformat(),
-            **resumen
-        }
+        return {"fecha": fecha_validada.isoformat(), **resumen}
 
     except mysql.connector.Error as e:
-
         # 7. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se ha podido consultar el cierre de caja."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el cierre de caja.") from e
 
     finally:
-
         # 8. Liberar los recursos utilizados.
 
         try:
@@ -215,5 +194,3 @@ def cierre_caja(fecha=None):
         finally:
             if conexion is not None:
                 conexion.close()
-
-

@@ -11,6 +11,6 @@
 | Integración | Repositorios, ORM y base de datos |
 | API | Contrato HTTP y validaciones |
 
-Comandos: `pytest`, `pytest -m unit`, `pytest -m integration` y `pytest --cov=business_app`.
+Comandos: `pytest`, `pytest -m unit`, `pytest -m integration` y `pytest --cov=restaurante`.
 
-Cobertura mínima inicial configurada al 70%; no sustituye la calidad de los casos de prueba.
+La cobertura se publica como informacion (`fail_under = 0`) mientras se construye la suite inicial. El unico test actual comprueba la jerarquia de excepciones; el sprint debe incorporar pruebas de rutas, repositorios y una prueba de integracion contra MySQL local antes de exigir un porcentaje minimo.

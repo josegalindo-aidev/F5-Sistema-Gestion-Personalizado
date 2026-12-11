@@ -1,15 +1,9 @@
-import mysql.connector
-
-from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    NotFoundError,
-    ConflictError,
-    DatabaseError
-)
 from decimal import Decimal, InvalidOperation
 
+import mysql.connector
 
+from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.connection import get_connection
 
 # ============================================================
 # MÓDULO 02 — GESTIÓN DE MENÚS
@@ -88,21 +82,16 @@ def ver_menus(menu_activo=None, limit=10, offset=0):
     # 1. Validar los parámetros recibidos.
 
     if menu_activo is not None:
-
         if type(menu_activo) not in (int, bool) or menu_activo not in (0, 1):
             raise ValidationError("Estado del menú no válido.")
 
         menu_activo = int(menu_activo)
 
     if type(limit) is not int or not 1 <= limit <= 100:
-        raise ValidationError(
-            "El límite debe estar entre 1 y 100."
-        )
+        raise ValidationError("El límite debe estar entre 1 y 100.")
 
     if type(offset) is not int or offset < 0:
-        raise ValidationError(
-            "El offset debe ser un entero no negativo."
-        )
+        raise ValidationError("El offset debe ser un entero no negativo.")
 
     # 2. Construir el filtro opcional.
 
@@ -127,10 +116,7 @@ def ver_menus(menu_activo=None, limit=10, offset=0):
         # 5. Contar todos los menús que cumplen el filtro.
         # No se aplica paginación a esta consulta.
 
-        sql_total = (
-            "SELECT COUNT(*) AS total FROM menus m"
-            + where
-        )
+        sql_total = "SELECT COUNT(*) AS total FROM menus m" + where
 
         cursor.execute(sql_total, tuple(parametros))
 
@@ -148,7 +134,8 @@ def ver_menus(menu_activo=None, limit=10, offset=0):
         # Se utilizan alias de columnas para evitar conflictos
         # entre los campos de los cuatro platos.
 
-        sql_datos = """
+        sql_datos = (
+            """
             SELECT
                 m.menu_id,
                 m.nombre_menu,
@@ -177,15 +164,15 @@ def ver_menus(menu_activo=None, limit=10, offset=0):
             JOIN platos p ON m.principal = p.plato_id
             JOIN platos po ON m.postre = po.plato_id
             JOIN platos b ON m.bebida = b.plato_id
-        """ + where + """
+        """
+            + where
+            + """
             ORDER BY m.menu_id
             LIMIT %s OFFSET %s
         """
-
-        cursor.execute(
-            sql_datos,
-            tuple(parametros + [limit, offset])
         )
+
+        cursor.execute(sql_datos, tuple(parametros + [limit, offset]))
 
         filas = cursor.fetchall()
 
@@ -195,37 +182,31 @@ def ver_menus(menu_activo=None, limit=10, offset=0):
         menus = []
 
         for fila in filas:
-
             menu = {
                 "menu_id": fila["menu_id"],
                 "nombre_menu": fila["nombre_menu"],
-
                 "entrante": {
                     "plato_id": fila["entrante_id"],
                     "nombre_plato": fila["entrante_nombre"],
-                    "disponible": fila["entrante_disponible"]
+                    "disponible": fila["entrante_disponible"],
                 },
-
                 "principal": {
                     "plato_id": fila["principal_id"],
                     "nombre_plato": fila["principal_nombre"],
-                    "disponible": fila["principal_disponible"]
+                    "disponible": fila["principal_disponible"],
                 },
-
                 "postre": {
                     "plato_id": fila["postre_id"],
                     "nombre_plato": fila["postre_nombre"],
-                    "disponible": fila["postre_disponible"]
+                    "disponible": fila["postre_disponible"],
                 },
-
                 "bebida": {
                     "plato_id": fila["bebida_id"],
                     "nombre_plato": fila["bebida_nombre"],
-                    "disponible": fila["bebida_disponible"]
+                    "disponible": fila["bebida_disponible"],
                 },
-
                 "menu_precio": fila["menu_precio"],
-                "menu_activo": fila["menu_activo"]
+                "menu_activo": fila["menu_activo"],
             }
 
             menus.append(menu)
@@ -233,20 +214,13 @@ def ver_menus(menu_activo=None, limit=10, offset=0):
         # 8. Devolver los datos y la información de paginación.
         # Se mantiene el mismo formato utilizado en ver_platos().
 
-        return {
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "datos": menus
-        }
+        return {"total": total, "limit": limit, "offset": offset, "datos": menus}
 
     except mysql.connector.Error as e:
         # 9. Convertir el error de MySQL en una excepción
         # personalizada del proyecto.
 
-        raise DatabaseError(
-            "No se han podido consultar los menús."
-        ) from e
+        raise DatabaseError("No se han podido consultar los menús.") from e
 
     finally:
         # 10. Liberar los recursos utilizados.
@@ -262,6 +236,7 @@ def ver_menus(menu_activo=None, limit=10, offset=0):
 # ------------------------------------------------------------
 # 02.02 — CONSULTA INDIVIDUAL DE UN MENÚ
 # ------------------------------------------------------------
+
 
 def ver_menu(menu_id):
     """
@@ -371,33 +346,28 @@ def ver_menu(menu_id):
         menu = {
             "menu_id": fila["menu_id"],
             "nombre_menu": fila["nombre_menu"],
-
             "entrante": {
                 "plato_id": fila["entrante_id"],
                 "nombre_plato": fila["entrante_nombre"],
-                "disponible": fila["entrante_disponible"]
+                "disponible": fila["entrante_disponible"],
             },
-
             "principal": {
                 "plato_id": fila["principal_id"],
                 "nombre_plato": fila["principal_nombre"],
-                "disponible": fila["principal_disponible"]
+                "disponible": fila["principal_disponible"],
             },
-
             "postre": {
                 "plato_id": fila["postre_id"],
                 "nombre_plato": fila["postre_nombre"],
-                "disponible": fila["postre_disponible"]
+                "disponible": fila["postre_disponible"],
             },
-
             "bebida": {
                 "plato_id": fila["bebida_id"],
                 "nombre_plato": fila["bebida_nombre"],
-                "disponible": fila["bebida_disponible"]
+                "disponible": fila["bebida_disponible"],
             },
-
             "menu_precio": fila["menu_precio"],
-            "menu_activo": fila["menu_activo"]
+            "menu_activo": fila["menu_activo"],
         }
 
         # 7. Devolver los datos completos del menú.
@@ -407,9 +377,7 @@ def ver_menu(menu_id):
     except mysql.connector.Error as e:
         # 8. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se ha podido consultar el menú."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el menú.") from e
 
     finally:
         # 9. Liberar los recursos utilizados.
@@ -422,20 +390,12 @@ def ver_menu(menu_id):
                 conexion.close()
 
 
-
 # ------------------------------------------------------------
 # 02.03 — CREACIÓN DE UN MENÚ
 # ------------------------------------------------------------
 
-def crear_menu(
-    nombre_menu,
-    entrante,
-    principal,
-    postre,
-    bebida,
-    menu_precio,
-    menu_activo=0
-):
+
+def crear_menu(nombre_menu, entrante, principal, postre, bebida, menu_precio, menu_activo=0):
     """
     Crea un nuevo menú compuesto por cuatro platos.
 
@@ -501,58 +461,38 @@ def crear_menu(
     nombre_menu = nombre_menu.strip()
 
     if not nombre_menu or len(nombre_menu) > 100:
-        raise ValidationError(
-            "El nombre debe contener entre 1 y 100 caracteres."
-        )
+        raise ValidationError("El nombre debe contener entre 1 y 100 caracteres.")
 
     # 2. Organizar los componentes del menú.
     # Cada clave representa la categoría esperada.
     # Cada valor representa el plato_id recibido.
 
-    componentes = {
-        "entrante": entrante,
-        "principal": principal,
-        "postre": postre,
-        "bebida": bebida
-    }
+    componentes = {"entrante": entrante, "principal": principal, "postre": postre, "bebida": bebida}
 
     # 3. Validar los identificadores de los cuatro platos.
 
     for categoria, plato_id in componentes.items():
-
         if type(plato_id) is not int or plato_id <= 0:
-            raise ValidationError(
-                f"Identificador de {categoria} no válido."
-            )
+            raise ValidationError(f"Identificador de {categoria} no válido.")
 
     # 4. Convertir y validar el precio del menú.
 
     try:
         menu_precio = Decimal(str(menu_precio))
     except (InvalidOperation, ValueError):
-        raise ValidationError("Precio del menú no válido.")
+        raise ValidationError("Precio del menú no válido.") from None
 
-    if (
-        not menu_precio.is_finite()
-        or not 0 < menu_precio <= Decimal("99999999.99")
-    ):
-        raise ValidationError(
-            "Precio del menú fuera del rango permitido."
-        )
+    if not menu_precio.is_finite() or not 0 < menu_precio <= Decimal("99999999.99"):
+        raise ValidationError("Precio del menú fuera del rango permitido.")
 
     if menu_precio != menu_precio.quantize(Decimal("0.01")):
-        raise ValidationError(
-            "El precio no puede tener más de dos decimales."
-        )
+        raise ValidationError("El precio no puede tener más de dos decimales.")
 
     menu_precio = menu_precio.quantize(Decimal("0.01"))
 
     # 5. Validar el estado inicial del menú.
 
-    if (
-        type(menu_activo) not in (int, bool)
-        or menu_activo not in (0, 1)
-    ):
+    if type(menu_activo) not in (int, bool) or menu_activo not in (0, 1):
         raise ValidationError("Estado del menú no válido.")
 
     menu_activo = int(menu_activo)
@@ -577,7 +517,6 @@ def crear_menu(
         platos = {}
 
         for plato_id in sorted(set(componentes.values())):
-
             cursor.execute(
                 """
                 SELECT plato_id, nombre_plato, tipo, disponible
@@ -585,15 +524,13 @@ def crear_menu(
                 WHERE plato_id = %s
                 FOR UPDATE
                 """,
-                (plato_id,)
+                (plato_id,),
             )
 
             plato = cursor.fetchone()
 
             if plato is None:
-                raise NotFoundError(
-                    f"Plato {plato_id} no encontrado."
-                )
+                raise NotFoundError(f"Plato {plato_id} no encontrado.")
 
             platos[plato_id] = plato
 
@@ -601,19 +538,15 @@ def crear_menu(
         # de cada componente del menú.
 
         for categoria, plato_id in componentes.items():
-
             plato = platos[plato_id]
 
             if plato["tipo"] != categoria:
                 raise ValidationError(
-                    f"El plato {plato_id} no corresponde "
-                    f"a la categoría {categoria}."
+                    f"El plato {plato_id} no corresponde a la categoría {categoria}."
                 )
 
             if plato["disponible"] != 1:
-                raise ConflictError(
-                    f"El plato {plato_id} no está disponible."
-                )
+                raise ConflictError(f"El plato {plato_id} no está disponible.")
 
         # 10. Insertar el nuevo menú.
 
@@ -631,16 +564,7 @@ def crear_menu(
         """
 
         cursor.execute(
-            sql,
-            (
-                nombre_menu,
-                entrante,
-                principal,
-                postre,
-                bebida,
-                menu_precio,
-                menu_activo
-            )
+            sql, (nombre_menu, entrante, principal, postre, bebida, menu_precio, menu_activo)
         )
 
         # 11. Recuperar el identificador generado.
@@ -655,17 +579,16 @@ def crear_menu(
             "menu_id": menu_id,
             "nombre_menu": nombre_menu,
             "menu_precio": menu_precio,
-            "menu_activo": menu_activo
+            "menu_activo": menu_activo,
         }
 
         for categoria, plato_id in componentes.items():
-
             plato = platos[plato_id]
 
             menu[categoria] = {
                 "plato_id": plato["plato_id"],
                 "nombre_plato": plato["nombre_plato"],
-                "disponible": plato["disponible"]
+                "disponible": plato["disponible"],
             }
 
         # 13. Confirmar la transacción.
@@ -688,9 +611,7 @@ def crear_menu(
         if conexion is not None:
             conexion.rollback()
 
-        raise DatabaseError(
-            "No se ha podido crear el menú."
-        ) from e
+        raise DatabaseError("No se ha podido crear el menú.") from e
 
     finally:
         # 16. Liberar los recursos utilizados.
@@ -707,6 +628,7 @@ def crear_menu(
 # 02.04 — ACTUALIZACIÓN PARCIAL DE UN MENÚ
 # ------------------------------------------------------------
 
+
 def actualizar_menu(
     menu_id,
     nombre_menu=None,
@@ -715,7 +637,7 @@ def actualizar_menu(
     postre=None,
     bebida=None,
     menu_precio=None,
-    menu_activo=None
+    menu_activo=None,
 ):
     """
     Actualiza parcialmente los datos de un menú existente.
@@ -785,16 +707,13 @@ def actualizar_menu(
     # 2.1. Validar el nombre.
 
     if nombre_menu is not None:
-
         if not isinstance(nombre_menu, str):
             raise ValidationError("El nombre debe ser un texto.")
 
         nombre_menu = nombre_menu.strip()
 
         if not nombre_menu or len(nombre_menu) > 100:
-            raise ValidationError(
-                "El nombre debe contener entre 1 y 100 caracteres."
-            )
+            raise ValidationError("El nombre debe contener entre 1 y 100 caracteres.")
 
         cambios["nombre_menu"] = nombre_menu
 
@@ -804,54 +723,36 @@ def actualizar_menu(
         "entrante": entrante,
         "principal": principal,
         "postre": postre,
-        "bebida": bebida
+        "bebida": bebida,
     }
 
     for categoria, plato_id in componentes_nuevos.items():
-
         if plato_id is not None:
-
             if type(plato_id) is not int or plato_id <= 0:
-                raise ValidationError(
-                    f"Identificador de {categoria} no válido."
-                )
+                raise ValidationError(f"Identificador de {categoria} no válido.")
 
             cambios[categoria] = plato_id
 
     # 2.3. Validar el precio del menú.
 
     if menu_precio is not None:
-
         try:
             menu_precio = Decimal(str(menu_precio))
         except (InvalidOperation, ValueError):
-            raise ValidationError("Precio del menú no válido.")
+            raise ValidationError("Precio del menú no válido.") from None
 
-        if (
-            not menu_precio.is_finite()
-            or not 0 < menu_precio <= Decimal("99999999.99")
-        ):
-            raise ValidationError(
-                "Precio del menú fuera del rango permitido."
-            )
+        if not menu_precio.is_finite() or not 0 < menu_precio <= Decimal("99999999.99"):
+            raise ValidationError("Precio del menú fuera del rango permitido.")
 
         if menu_precio != menu_precio.quantize(Decimal("0.01")):
-            raise ValidationError(
-                "El precio no puede tener más de dos decimales."
-            )
+            raise ValidationError("El precio no puede tener más de dos decimales.")
 
-        cambios["menu_precio"] = menu_precio.quantize(
-            Decimal("0.01")
-        )
+        cambios["menu_precio"] = menu_precio.quantize(Decimal("0.01"))
 
     # 2.4. Validar el estado del menú.
 
     if menu_activo is not None:
-
-        if (
-            type(menu_activo) not in (int, bool)
-            or menu_activo not in (0, 1)
-        ):
+        if type(menu_activo) not in (int, bool) or menu_activo not in (0, 1):
             raise ValidationError("Estado del menú no válido.")
 
         cambios["menu_activo"] = int(menu_activo)
@@ -859,9 +760,7 @@ def actualizar_menu(
     # 3. Comprobar que se proporciona algún campo.
 
     if not cambios:
-        raise ValidationError(
-            "Debe proporcionar al menos un campo para actualizar."
-        )
+        raise ValidationError("Debe proporcionar al menos un campo para actualizar.")
 
     # 4. Inicializar los recursos de conexión.
 
@@ -883,7 +782,7 @@ def actualizar_menu(
             FROM menus
             WHERE menu_id = %s
             """,
-            (menu_id,)
+            (menu_id,),
         )
 
         menu_inicial = cursor.fetchone()
@@ -898,11 +797,7 @@ def actualizar_menu(
         categorias = ("entrante", "principal", "postre", "bebida")
 
         componentes_finales = {
-            categoria: cambios.get(
-                categoria,
-                menu_inicial[categoria]
-            )
-            for categoria in categorias
+            categoria: cambios.get(categoria, menu_inicial[categoria]) for categoria in categorias
         }
 
         # 8. Bloquear los platos de la composición original
@@ -912,14 +807,12 @@ def actualizar_menu(
         # para reducir el riesgo de interbloqueos.
 
         ids_platos = sorted(
-            set(menu_inicial[c] for c in categorias)
-            | set(componentes_finales.values())
+            set(menu_inicial[c] for c in categorias) | set(componentes_finales.values())
         )
 
         platos = {}
 
         for plato_id in ids_platos:
-
             cursor.execute(
                 """
                 SELECT plato_id, nombre_plato, tipo, disponible
@@ -927,15 +820,13 @@ def actualizar_menu(
                 WHERE plato_id = %s
                 FOR UPDATE
                 """,
-                (plato_id,)
+                (plato_id,),
             )
 
             plato = cursor.fetchone()
 
             if plato is None:
-                raise NotFoundError(
-                    f"Plato {plato_id} no encontrado."
-                )
+                raise NotFoundError(f"Plato {plato_id} no encontrado.")
 
             platos[plato_id] = plato
 
@@ -950,7 +841,7 @@ def actualizar_menu(
             WHERE menu_id = %s
             FOR UPDATE
             """,
-            (menu_id,)
+            (menu_id,),
         )
 
         menu_actual = cursor.fetchone()
@@ -958,21 +849,14 @@ def actualizar_menu(
         if menu_actual is None:
             raise NotFoundError("Menú no encontrado.")
 
-        if any(
-            menu_actual[c] != menu_inicial[c]
-            for c in categorias
-        ):
+        if any(menu_actual[c] != menu_inicial[c] for c in categorias):
             raise ConflictError(
-                "El menú ha sido modificado por otro proceso. "
-                "Vuelva a intentar la operación."
+                "El menú ha sido modificado por otro proceso. Vuelva a intentar la operación."
             )
 
         # 10. Detectar cambios reales en la composición.
 
-        cambio_composicion = any(
-            componentes_finales[c] != menu_actual[c]
-            for c in categorias
-        )
+        cambio_composicion = any(componentes_finales[c] != menu_actual[c] for c in categorias)
 
         # 11. Proteger la composición de los menús vendidos.
         #
@@ -983,7 +867,6 @@ def actualizar_menu(
         # de un menú que ya esté asociado a un pedido.
 
         if cambio_composicion:
-
             cursor.execute(
                 """
                 SELECT pedido_id
@@ -992,33 +875,27 @@ def actualizar_menu(
                 LIMIT 1
                 FOR UPDATE
                 """,
-                (menu_id,)
+                (menu_id,),
             )
 
             if cursor.fetchone() is not None:
                 raise ConflictError(
-                    "No se puede modificar la composición "
-                    "de un menú asociado a un pedido."
+                    "No se puede modificar la composición de un menú asociado a un pedido."
                 )
 
         # 12. Determinar el estado final del menú.
 
-        estado_final = cambios.get(
-            "menu_activo",
-            menu_actual["menu_activo"]
-        )
+        estado_final = cambios.get("menu_activo", menu_actual["menu_activo"])
 
         # 13. Validar la categoría y disponibilidad
         # de los componentes finales.
 
         for categoria, plato_id in componentes_finales.items():
-
             plato = platos[plato_id]
 
             if plato["tipo"] != categoria:
                 raise ValidationError(
-                    f"El plato {plato_id} no corresponde "
-                    f"a la categoría {categoria}."
+                    f"El plato {plato_id} no corresponde a la categoría {categoria}."
                 )
 
             # Un plato nuevo debe estar disponible.
@@ -1027,13 +904,8 @@ def actualizar_menu(
 
             plato_nuevo = plato_id != menu_actual[categoria]
 
-            if (
-                plato_nuevo or estado_final == 1
-            ) and plato["disponible"] != 1:
-
-                raise ConflictError(
-                    f"El plato {plato_id} no está disponible."
-                )
+            if (plato_nuevo or estado_final == 1) and plato["disponible"] != 1:
+                raise ConflictError(f"El plato {plato_id} no está disponible.")
 
         # 14. Construir dinámicamente la sentencia UPDATE.
         #
@@ -1041,19 +913,12 @@ def actualizar_menu(
         # de las claves definidas y validadas anteriormente.
         # Los valores se pasan mediante parámetros SQL.
 
-        campos = [
-            f"{campo} = %s"
-            for campo in cambios
-        ]
+        campos = [f"{campo} = %s" for campo in cambios]
 
         parametros = list(cambios.values())
         parametros.append(menu_id)
 
-        sql = (
-            "UPDATE menus SET "
-            + ", ".join(campos)
-            + " WHERE menu_id = %s"
-        )
+        sql = "UPDATE menus SET " + ", ".join(campos) + " WHERE menu_id = %s"
 
         cursor.execute(sql, tuple(parametros))
 
@@ -1065,7 +930,7 @@ def actualizar_menu(
             FROM menus
             WHERE menu_id = %s
             """,
-            (menu_id,)
+            (menu_id,),
         )
 
         fila = cursor.fetchone()
@@ -1078,17 +943,16 @@ def actualizar_menu(
             "menu_id": fila["menu_id"],
             "nombre_menu": fila["nombre_menu"],
             "menu_precio": fila["menu_precio"],
-            "menu_activo": fila["menu_activo"]
+            "menu_activo": fila["menu_activo"],
         }
 
         for categoria in categorias:
-
             plato = platos[fila[categoria]]
 
             menu[categoria] = {
                 "plato_id": plato["plato_id"],
                 "nombre_plato": plato["nombre_plato"],
-                "disponible": plato["disponible"]
+                "disponible": plato["disponible"],
             }
 
         # 17. Confirmar la transacción.
@@ -1111,9 +975,7 @@ def actualizar_menu(
         if conexion is not None:
             conexion.rollback()
 
-        raise DatabaseError(
-            "No se ha podido actualizar el menú."
-        ) from e
+        raise DatabaseError("No se ha podido actualizar el menú.") from e
 
     finally:
         # 20. Liberar los recursos utilizados.
@@ -1129,6 +991,7 @@ def actualizar_menu(
 # ------------------------------------------------------------
 # 02.05 — ELIMINACIÓN DE UN MENÚ
 # ------------------------------------------------------------
+
 
 def eliminar_menu(menu_id):
     """
@@ -1208,7 +1071,7 @@ def eliminar_menu(menu_id):
             WHERE menu_id = %s
             FOR UPDATE
             """,
-            (menu_id,)
+            (menu_id,),
         )
 
         fila = cursor.fetchone()
@@ -1232,14 +1095,11 @@ def eliminar_menu(menu_id):
             LIMIT 1
             FOR UPDATE
             """,
-            (menu_id,)
+            (menu_id,),
         )
 
         if cursor.fetchone() is not None:
-            raise ConflictError(
-                "No se puede eliminar un menú "
-                "asociado a un pedido."
-            )
+            raise ConflictError("No se puede eliminar un menú asociado a un pedido.")
 
         # 6. Construir el diccionario con los datos del menú.
         # Conservamos esta información antes de eliminarlo.
@@ -1248,29 +1108,23 @@ def eliminar_menu(menu_id):
             "menu_id": fila["menu_id"],
             "nombre_menu": fila["nombre_menu"],
             "menu_precio": fila["menu_precio"],
-            "menu_activo": fila["menu_activo"]
+            "menu_activo": fila["menu_activo"],
         }
 
         # 7. Recuperar la información de los cuatro platos.
         # Se mantiene el formato de diccionario anidado
         # utilizado en las demás funciones de este módulo.
 
-        categorias = (
-            "entrante",
-            "principal",
-            "postre",
-            "bebida"
-        )
+        categorias = ("entrante", "principal", "postre", "bebida")
 
         for categoria in categorias:
-
             cursor.execute(
                 """
                 SELECT plato_id, nombre_plato, disponible
                 FROM platos
                 WHERE plato_id = %s
                 """,
-                (fila[categoria],)
+                (fila[categoria],),
             )
 
             menu[categoria] = cursor.fetchone()
@@ -1284,7 +1138,7 @@ def eliminar_menu(menu_id):
             DELETE FROM menus
             WHERE menu_id = %s
             """,
-            (menu_id,)
+            (menu_id,),
         )
 
         # 9. Confirmar la transacción.
@@ -1313,13 +1167,9 @@ def eliminar_menu(menu_id):
         # impide eliminar el registro referenciado.
 
         if e.errno == 1451:
-            raise ConflictError(
-                "No se puede eliminar un menú referenciado."
-            ) from e
+            raise ConflictError("No se puede eliminar un menú referenciado.") from e
 
-        raise DatabaseError(
-            "No se ha podido eliminar el menú."
-        ) from e
+        raise DatabaseError("No se ha podido eliminar el menú.") from e
 
     finally:
         # 13. Liberar los recursos utilizados.
@@ -1330,5 +1180,3 @@ def eliminar_menu(menu_id):
         finally:
             if conexion is not None:
                 conexion.close()
-
-

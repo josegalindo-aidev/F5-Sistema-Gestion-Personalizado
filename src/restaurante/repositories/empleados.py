@@ -1,15 +1,10 @@
+import re
+
 import mysql.connector
 
-from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    NotFoundError,
-    ConflictError,
-    DatabaseError
-)
-import re
 from restaurante.core.authentication import hash_password
-
+from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.connection import get_connection
 
 # ============================================================
 # MÓDULO 04 — GESTIÓN DE EMPLEADOS
@@ -35,13 +30,8 @@ from restaurante.core.authentication import hash_password
 # 04.01 — CONSULTA GENERAL DE EMPLEADOS
 # ------------------------------------------------------------
 
-def ver_empleados(
-    nombre=None,
-    apellido=None,
-    rol=None,
-    limit=10,
-    offset=0
-):
+
+def ver_empleados(nombre=None, apellido=None, rol=None, limit=10, offset=0):
     """
     Consulta los empleados registrados en el sistema,
     incluyendo sus correos electrónicos y roles.
@@ -94,40 +84,23 @@ def ver_empleados(
     # 1. Validar los parámetros de paginación.
 
     if type(limit) is not int or not 1 <= limit <= 100:
-        raise ValidationError(
-            "El límite debe estar entre 1 y 100."
-        )
+        raise ValidationError("El límite debe estar entre 1 y 100.")
 
     if type(offset) is not int or offset < 0:
-        raise ValidationError(
-            "El desplazamiento no puede ser negativo."
-        )
+        raise ValidationError("El desplazamiento no puede ser negativo.")
 
     # 2. Preparar las condiciones de filtrado.
 
-    condiciones = [
-        "r.tipo_roles IN ('empleado', 'admin')"
-    ]
+    condiciones = ["r.tipo_roles IN ('empleado', 'admin')"]
 
     parametros = []
 
     # 3. Validar los filtros por nombre y apellido.
 
-    for campo, valor in (
-        ("nombre", nombre),
-        ("apellido", apellido)
-    ):
-
+    for campo, valor in (("nombre", nombre), ("apellido", apellido)):
         if valor is not None:
-
-            if (
-                not isinstance(valor, str)
-                or not valor.strip()
-                or len(valor.strip()) > 100
-            ):
-                raise ValidationError(
-                    f"Filtro {campo} no válido."
-                )
+            if not isinstance(valor, str) or not valor.strip() or len(valor.strip()) > 100:
+                raise ValidationError(f"Filtro {campo} no válido.")
 
             condiciones.append(f"e.{campo} LIKE %s")
             parametros.append(f"%{valor.strip()}%")
@@ -135,11 +108,8 @@ def ver_empleados(
     # 4. Validar el filtro por rol.
 
     if rol is not None:
-
         if rol not in ("empleado", "admin"):
-            raise ValidationError(
-                "El rol debe ser empleado o admin."
-            )
+            raise ValidationError("El rol debe ser empleado o admin.")
 
         condiciones.append("r.tipo_roles = %s")
         parametros.append(rol)
@@ -170,11 +140,7 @@ def ver_empleados(
         # 8. Obtener el total de registros filtrados
         # antes de aplicar la paginación.
 
-        sql_total = (
-            "SELECT COUNT(*) AS total "
-            + relacion
-            + where
-        )
+        sql_total = "SELECT COUNT(*) AS total " + relacion + where
 
         cursor.execute(sql_total, tuple(parametros))
 
@@ -202,32 +168,20 @@ def ver_empleados(
             LIMIT %s OFFSET %s
         """
 
-        cursor.execute(
-            sql,
-            tuple(parametros + [limit, offset])
-        )
+        cursor.execute(sql, tuple(parametros + [limit, offset]))
 
         empleados = cursor.fetchall()
 
         # 10. Devolver los datos y la paginación.
 
-        return {
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "datos": empleados
-        }
+        return {"total": total, "limit": limit, "offset": offset, "datos": empleados}
 
     except mysql.connector.Error as e:
-
         # 11. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se han podido consultar los empleados."
-        ) from e
+        raise DatabaseError("No se han podido consultar los empleados.") from e
 
     finally:
-
         # 12. Liberar los recursos utilizados.
 
         try:
@@ -241,6 +195,7 @@ def ver_empleados(
 # ------------------------------------------------------------
 # 04.02 — CONSULTA INDIVIDUAL DE UN EMPLEADO
 # ------------------------------------------------------------
+
 
 def ver_empleado(empleado_id):
     """
@@ -293,9 +248,7 @@ def ver_empleado(empleado_id):
     # 1. Validar el identificador recibido.
 
     if type(empleado_id) is not int or empleado_id <= 0:
-        raise ValidationError(
-            "Identificador de empleado no válido."
-        )
+        raise ValidationError("Identificador de empleado no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -340,24 +293,18 @@ def ver_empleado(empleado_id):
         # 6. Comprobar si existe el empleado registrado.
 
         if empleado is None:
-            raise NotFoundError(
-                "Empleado no encontrado."
-            )
+            raise NotFoundError("Empleado no encontrado.")
 
         # 7. Devolver los datos del empleado.
 
         return empleado
 
     except mysql.connector.Error as e:
-
         # 8. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se ha podido consultar el empleado."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el empleado.") from e
 
     finally:
-
         # 9. Liberar los recursos utilizados.
 
         try:
@@ -372,14 +319,8 @@ def ver_empleado(empleado_id):
 # 04.03 — REGISTRO DE UN EMPLEADO
 # ------------------------------------------------------------
 
-def registrar_empleado(
-    nombre,
-    apellido,
-    email,
-    password,
-    telefono=None,
-    rol="empleado"
-):
+
+def registrar_empleado(nombre, apellido, email, password, telefono=None, rol="empleado"):
     """
     Registra un empleado y crea su cuenta de usuario asociada.
 
@@ -456,21 +397,12 @@ def registrar_empleado(
 
     # 1. Validar y normalizar el nombre y el apellido.
 
-    for campo, valor in (
-        ("nombre", nombre),
-        ("apellido", apellido)
-    ):
-
+    for campo, valor in (("nombre", nombre), ("apellido", apellido)):
         if not isinstance(valor, str):
-            raise ValidationError(
-                f"El campo {campo} debe ser un texto."
-            )
+            raise ValidationError(f"El campo {campo} debe ser un texto.")
 
         if not valor.strip() or len(valor.strip()) > 100:
-            raise ValidationError(
-                f"El campo {campo} debe contener "
-                "entre 1 y 100 caracteres."
-            )
+            raise ValidationError(f"El campo {campo} debe contener entre 1 y 100 caracteres.")
 
     nombre = nombre.strip()
     apellido = apellido.strip()
@@ -478,49 +410,32 @@ def registrar_empleado(
     # 2. Validar y normalizar el correo electrónico.
 
     if not isinstance(email, str):
-        raise ValidationError(
-            "El correo electrónico debe ser un texto."
-        )
+        raise ValidationError("El correo electrónico debe ser un texto.")
 
     email = email.strip().lower()
 
-    if (
-        len(email) > 254
-        or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
-    ):
-        raise ValidationError(
-            "Correo electrónico no válido."
-        )
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise ValidationError("Correo electrónico no válido.")
 
     # 3. Validar la contraseña.
     # No se modifica la contraseña original.
 
     if not isinstance(password, str):
-        raise ValidationError(
-            "La contraseña debe ser un texto."
-        )
+        raise ValidationError("La contraseña debe ser un texto.")
 
     if not password.strip() or not 15 <= len(password) <= 128:
-        raise ValidationError(
-            "La contraseña debe contener entre "
-            "15 y 128 caracteres."
-        )
+        raise ValidationError("La contraseña debe contener entre 15 y 128 caracteres.")
 
     # 4. Validar el teléfono opcional.
 
     if telefono is not None:
-
         if not isinstance(telefono, str):
-            raise ValidationError(
-                "El teléfono debe ser un texto."
-            )
+            raise ValidationError("El teléfono debe ser un texto.")
 
         telefono = telefono.strip()
 
         if len(telefono) > 20:
-            raise ValidationError(
-                "El teléfono no puede superar 20 caracteres."
-            )
+            raise ValidationError("El teléfono no puede superar 20 caracteres.")
 
         if not telefono:
             telefono = None
@@ -531,9 +446,7 @@ def registrar_empleado(
     # pero nunca puede tener el rol cliente.
 
     if rol not in ("empleado", "admin"):
-        raise ValidationError(
-            "El rol debe ser empleado o admin."
-        )
+        raise ValidationError("El rol debe ser empleado o admin.")
 
     # 6. Generar el hash antes de iniciar la transacción.
 
@@ -562,15 +475,13 @@ def registrar_empleado(
             FROM roles
             WHERE tipo_roles = %s
             """,
-            (rol,)
+            (rol,),
         )
 
         rol_encontrado = cursor.fetchone()
 
         if rol_encontrado is None:
-            raise DatabaseError(
-                "El rol solicitado no está configurado."
-            )
+            raise DatabaseError("El rol solicitado no está configurado.")
 
         rol_id = rol_encontrado["rol_id"]
 
@@ -585,13 +496,11 @@ def registrar_empleado(
             FROM usuarios
             WHERE email = %s
             """,
-            (email,)
+            (email,),
         )
 
         if cursor.fetchone() is not None:
-            raise ConflictError(
-                "El correo electrónico ya está registrado."
-            )
+            raise ConflictError("El correo electrónico ya está registrado.")
 
         # 11. Crear el registro del empleado.
 
@@ -604,7 +513,7 @@ def registrar_empleado(
             )
             VALUES (%s, %s, %s)
             """,
-            (nombre, apellido, telefono)
+            (nombre, apellido, telefono),
         )
 
         # 12. Recuperar el empleado_id generado.
@@ -627,12 +536,7 @@ def registrar_empleado(
             )
             VALUES (%s, %s, %s, %s, NULL)
             """,
-            (
-                email,
-                password_hash,
-                rol_id,
-                empleado_id
-            )
+            (email, password_hash, rol_id, empleado_id),
         )
 
         # 14. Confirmar ambas operaciones.
@@ -648,11 +552,10 @@ def registrar_empleado(
             "apellido": apellido,
             "telefono": telefono,
             "email": email,
-            "rol": rol
+            "rol": rol,
         }
 
     except (ConflictError, DatabaseError):
-
         # 16. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -661,7 +564,6 @@ def registrar_empleado(
         raise
 
     except mysql.connector.Error as e:
-
         # 17. Revertir los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -670,16 +572,11 @@ def registrar_empleado(
         # El error 1062 corresponde a una clave duplicada.
 
         if e.errno == 1062:
-            raise ConflictError(
-                "Ya existe un usuario con esos datos."
-            ) from e
+            raise ConflictError("Ya existe un usuario con esos datos.") from e
 
-        raise DatabaseError(
-            "No se ha podido registrar el empleado."
-        ) from e
+        raise DatabaseError("No se ha podido registrar el empleado.") from e
 
     finally:
-
         # 18. Liberar los recursos utilizados.
 
         try:
@@ -694,13 +591,8 @@ def registrar_empleado(
 # 04.04 — ACTUALIZACIÓN DE LOS DATOS DE UN EMPLEADO
 # ------------------------------------------------------------
 
-def actualizar_empleado(
-    empleado_id,
-    nombre=None,
-    apellido=None,
-    telefono=None,
-    email=None
-):
+
+def actualizar_empleado(empleado_id, nombre=None, apellido=None, telefono=None, email=None):
     """
     Actualiza parcialmente los datos personales de un empleado
     y el correo electrónico de su cuenta de usuario.
@@ -772,19 +664,12 @@ def actualizar_empleado(
     # 1. Validar el identificador del empleado.
 
     if type(empleado_id) is not int or empleado_id <= 0:
-        raise ValidationError(
-            "Identificador de empleado no válido."
-        )
+        raise ValidationError("Identificador de empleado no válido.")
 
     # 2. Comprobar que se ha proporcionado algún campo.
 
-    if all(
-        valor is None
-        for valor in (nombre, apellido, telefono, email)
-    ):
-        raise ValidationError(
-            "Debe proporcionar algún campo para actualizar."
-        )
+    if all(valor is None for valor in (nombre, apellido, telefono, email)):
+        raise ValidationError("Debe proporcionar algún campo para actualizar.")
 
     # 3. Preparar los campos de la tabla empleados.
 
@@ -793,22 +678,10 @@ def actualizar_empleado(
 
     # 4. Validar el nombre y el apellido.
 
-    for campo, valor in (
-        ("nombre", nombre),
-        ("apellido", apellido)
-    ):
-
+    for campo, valor in (("nombre", nombre), ("apellido", apellido)):
         if valor is not None:
-
-            if (
-                not isinstance(valor, str)
-                or not valor.strip()
-                or len(valor.strip()) > 100
-            ):
-                raise ValidationError(
-                    f"El campo {campo} debe contener "
-                    "entre 1 y 100 caracteres."
-                )
+            if not isinstance(valor, str) or not valor.strip() or len(valor.strip()) > 100:
+                raise ValidationError(f"El campo {campo} debe contener entre 1 y 100 caracteres.")
 
             campos_empleado.append(f"{campo} = %s")
             valores_empleado.append(valor.strip())
@@ -819,18 +692,13 @@ def actualizar_empleado(
     # Una cadena vacía permite almacenar NULL.
 
     if telefono is not None:
-
         if not isinstance(telefono, str):
-            raise ValidationError(
-                "El teléfono debe ser un texto."
-            )
+            raise ValidationError("El teléfono debe ser un texto.")
 
         telefono = telefono.strip()
 
         if len(telefono) > 20:
-            raise ValidationError(
-                "El teléfono no puede superar 20 caracteres."
-            )
+            raise ValidationError("El teléfono no puede superar 20 caracteres.")
 
         campos_empleado.append("telefono = %s")
         valores_empleado.append(telefono or None)
@@ -838,21 +706,13 @@ def actualizar_empleado(
     # 6. Validar y normalizar el correo electrónico.
 
     if email is not None:
-
         if not isinstance(email, str):
-            raise ValidationError(
-                "El correo electrónico debe ser un texto."
-            )
+            raise ValidationError("El correo electrónico debe ser un texto.")
 
         email = email.strip().lower()
 
-        if (
-            len(email) > 254
-            or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
-        ):
-            raise ValidationError(
-                "Correo electrónico no válido."
-            )
+        if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise ValidationError("Correo electrónico no válido.")
 
     # 7. Inicializar los recursos de conexión.
 
@@ -860,7 +720,6 @@ def actualizar_empleado(
     cursor = None
 
     try:
-
         # 8. Establecer la conexión e iniciar la transacción.
 
         conexion = get_connection()
@@ -886,15 +745,13 @@ def actualizar_empleado(
                 AND r.tipo_roles IN ('empleado', 'admin')
             FOR UPDATE OF e, u
             """,
-            (empleado_id,)
+            (empleado_id,),
         )
 
         empleado = cursor.fetchone()
 
         if empleado is None:
-            raise NotFoundError(
-                "Empleado no encontrado."
-            )
+            raise NotFoundError("Empleado no encontrado.")
 
         usuario_id = empleado["usuario_id"]
 
@@ -906,19 +763,13 @@ def actualizar_empleado(
         # Los valores se transmiten mediante parámetros.
 
         if campos_empleado:
-
             sql_empleado = (
-                "UPDATE empleados SET "
-                + ", ".join(campos_empleado)
-                + " WHERE empleado_id = %s"
+                "UPDATE empleados SET " + ", ".join(campos_empleado) + " WHERE empleado_id = %s"
             )
 
             valores_empleado.append(empleado_id)
 
-            cursor.execute(
-                sql_empleado,
-                tuple(valores_empleado)
-            )
+            cursor.execute(sql_empleado, tuple(valores_empleado))
 
         # 11. Actualizar el correo electrónico.
         #
@@ -928,14 +779,13 @@ def actualizar_empleado(
         # No se modifica el rol_id ni el password_hash.
 
         if email is not None:
-
             cursor.execute(
                 """
                 UPDATE usuarios
                 SET email = %s
                 WHERE usuario_id = %s
                 """,
-                (email, usuario_id)
+                (email, usuario_id),
             )
 
         # 12. Recuperar los datos actualizados.
@@ -959,7 +809,7 @@ def actualizar_empleado(
                 ON u.rol_id = r.rol_id
             WHERE e.empleado_id = %s
             """,
-            (empleado_id,)
+            (empleado_id,),
         )
 
         empleado_actualizado = cursor.fetchone()
@@ -973,7 +823,6 @@ def actualizar_empleado(
         return empleado_actualizado
 
     except NotFoundError:
-
         # 15. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -982,7 +831,6 @@ def actualizar_empleado(
         raise
 
     except mysql.connector.Error as e:
-
         # 16. Revertir todos los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -991,16 +839,11 @@ def actualizar_empleado(
         # El error 1062 corresponde a una clave duplicada.
 
         if e.errno == 1062:
-            raise ConflictError(
-                "El correo electrónico ya está registrado."
-            ) from e
+            raise ConflictError("El correo electrónico ya está registrado.") from e
 
-        raise DatabaseError(
-            "No se ha podido actualizar el empleado."
-        ) from e
+        raise DatabaseError("No se ha podido actualizar el empleado.") from e
 
     finally:
-
         # 17. Liberar los recursos utilizados.
 
         try:
@@ -1076,9 +919,7 @@ def eliminar_empleado(empleado_id):
     # 1. Validar el identificador del empleado.
 
     if type(empleado_id) is not int or empleado_id <= 0:
-        raise ValidationError(
-            "Identificador de empleado no válido."
-        )
+        raise ValidationError("Identificador de empleado no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -1086,7 +927,6 @@ def eliminar_empleado(empleado_id):
     cursor = None
 
     try:
-
         # 3. Establecer la conexión e iniciar la transacción.
 
         conexion = get_connection()
@@ -1107,15 +947,13 @@ def eliminar_empleado(empleado_id):
             WHERE tipo_roles = %s
             FOR UPDATE
             """,
-            ("admin",)
+            ("admin",),
         )
 
         rol_admin = cursor.fetchone()
 
         if rol_admin is None:
-            raise DatabaseError(
-                "El rol admin no está configurado."
-            )
+            raise DatabaseError("El rol admin no está configurado.")
 
         # 5. Consultar y bloquear el empleado y su usuario.
 
@@ -1138,15 +976,13 @@ def eliminar_empleado(empleado_id):
                 AND r.tipo_roles IN ('empleado', 'admin')
             FOR UPDATE OF e, u
             """,
-            (empleado_id,)
+            (empleado_id,),
         )
 
         empleado = cursor.fetchone()
 
         if empleado is None:
-            raise NotFoundError(
-                "Empleado no encontrado."
-            )
+            raise NotFoundError("Empleado no encontrado.")
 
         usuario_id = empleado["usuario_id"]
 
@@ -1163,14 +999,11 @@ def eliminar_empleado(empleado_id):
             LIMIT 1
             FOR UPDATE
             """,
-            (empleado_id,)
+            (empleado_id,),
         )
 
         if cursor.fetchone() is not None:
-            raise ConflictError(
-                "No se puede eliminar un empleado "
-                "con pedidos asociados."
-            )
+            raise ConflictError("No se puede eliminar un empleado con pedidos asociados.")
 
         # 7. Proteger al último administrador.
         #
@@ -1181,7 +1014,6 @@ def eliminar_empleado(empleado_id):
         # que se pretende eliminar.
 
         if empleado["rol"] == "admin":
-
             cursor.execute(
                 """
                 SELECT usuario_id
@@ -1192,17 +1024,11 @@ def eliminar_empleado(empleado_id):
                 LIMIT 1
                 FOR UPDATE
                 """,
-                (
-                    rol_admin["rol_id"],
-                    usuario_id
-                )
+                (rol_admin["rol_id"], usuario_id),
             )
 
             if cursor.fetchone() is None:
-                raise ConflictError(
-                    "No se puede eliminar "
-                    "el último administrador del sistema."
-                )
+                raise ConflictError("No se puede eliminar el último administrador del sistema.")
 
         # 8. Eliminar primero la cuenta de usuario.
         #
@@ -1214,7 +1040,7 @@ def eliminar_empleado(empleado_id):
             DELETE FROM usuarios
             WHERE usuario_id = %s
             """,
-            (usuario_id,)
+            (usuario_id,),
         )
 
         # 9. Eliminar el registro del empleado.
@@ -1224,7 +1050,7 @@ def eliminar_empleado(empleado_id):
             DELETE FROM empleados
             WHERE empleado_id = %s
             """,
-            (empleado_id,)
+            (empleado_id,),
         )
 
         # 10. Preparar los datos que se devolverán.
@@ -1238,7 +1064,7 @@ def eliminar_empleado(empleado_id):
             "apellido": empleado["apellido"],
             "telefono": empleado["telefono"],
             "email": empleado["email"],
-            "rol": empleado["rol"]
+            "rol": empleado["rol"],
         }
 
         # 11. Confirmar ambas eliminaciones.
@@ -1250,7 +1076,6 @@ def eliminar_empleado(empleado_id):
         return empleado_eliminado
 
     except (NotFoundError, ConflictError, DatabaseError):
-
         # 13. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -1259,7 +1084,6 @@ def eliminar_empleado(empleado_id):
         raise
 
     except mysql.connector.Error as e:
-
         # 14. Revertir los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -1271,16 +1095,12 @@ def eliminar_empleado(empleado_id):
 
         if e.errno == 1451:
             raise ConflictError(
-                "No se puede eliminar el empleado "
-                "porque tiene registros asociados."
+                "No se puede eliminar el empleado porque tiene registros asociados."
             ) from e
 
-        raise DatabaseError(
-            "No se ha podido eliminar el empleado."
-        ) from e
+        raise DatabaseError("No se ha podido eliminar el empleado.") from e
 
     finally:
-
         # 15. Liberar los recursos utilizados.
 
         try:
@@ -1289,4 +1109,3 @@ def eliminar_empleado(empleado_id):
         finally:
             if conexion is not None:
                 conexion.close()
-

@@ -1,11 +1,9 @@
 import csv
-
 from io import StringIO
 
-from .pedidos import ver_pedidos
-from .pagos import ver_pagos
 from .caja import cierre_caja
-
+from .pagos import ver_pagos
+from .pedidos import ver_pedidos
 
 # ============================================================
 # MÓDULO 09 — EXPORTACIÓN DE DATOS
@@ -47,13 +45,8 @@ from .caja import cierre_caja
 # 09.01 — EXPORTACIÓN DE PEDIDOS
 # ------------------------------------------------------------
 
-def exportar_pedidos(
-    cliente_id=None,
-    empleado_id=None,
-    estado=None,
-    fecha=None,
-    sin_asignar=False
-):
+
+def exportar_pedidos(cliente_id=None, empleado_id=None, estado=None, fecha=None, sin_asignar=False):
     """
     Genera un contenido CSV con los pedidos que cumplen
     los filtros indicados.
@@ -132,7 +125,7 @@ def exportar_pedidos(
         "empleado_id",
         "fecha",
         "importe",
-        "estado"
+        "estado",
     ]
 
     # 2. Inicializar los parámetros de paginación.
@@ -146,13 +139,9 @@ def exportar_pedidos(
     # al finalizar la operación.
 
     with StringIO(newline="") as archivo:
-
         # 4. Crear el escritor CSV.
 
-        writer = csv.DictWriter(
-            archivo,
-            fieldnames=columnas
-        )
+        writer = csv.DictWriter(archivo, fieldnames=columnas)
 
         # 5. Escribir los encabezados.
 
@@ -161,7 +150,6 @@ def exportar_pedidos(
         # 6. Recuperar los pedidos mediante paginación.
 
         while True:
-
             resultado = ver_pedidos(
                 cliente_id=cliente_id,
                 empleado_id=empleado_id,
@@ -169,7 +157,7 @@ def exportar_pedidos(
                 fecha=fecha,
                 sin_asignar=sin_asignar,
                 limit=limit,
-                offset=offset
+                offset=offset,
             )
 
             pedidos = resultado["datos"]
@@ -205,12 +193,9 @@ def exportar_pedidos(
 # 09.02 — EXPORTACIÓN DE PAGOS
 # ------------------------------------------------------------
 
+
 def exportar_pagos(
-    pedido_id=None,
-    cliente_id=None,
-    metodo_pago=None,
-    fecha_desde=None,
-    fecha_hasta=None
+    pedido_id=None, cliente_id=None, metodo_pago=None, fecha_desde=None, fecha_hasta=None
 ):
     """
     Genera un contenido CSV con los pagos que cumplen
@@ -282,14 +267,7 @@ def exportar_pagos(
 
     # 1. Definir las columnas del CSV.
 
-    columnas = [
-        "pago_id",
-        "pedido_id",
-        "cliente_id",
-        "importe",
-        "metodo_pago",
-        "fecha_pago"
-    ]
+    columnas = ["pago_id", "pedido_id", "cliente_id", "importe", "metodo_pago", "fecha_pago"]
 
     # 2. Inicializar los parámetros de paginación.
 
@@ -299,13 +277,9 @@ def exportar_pagos(
     # 3. Crear un archivo virtual en memoria.
 
     with StringIO(newline="") as archivo:
-
         # 4. Crear el escritor CSV.
 
-        writer = csv.DictWriter(
-            archivo,
-            fieldnames=columnas
-        )
+        writer = csv.DictWriter(archivo, fieldnames=columnas)
 
         # 5. Escribir los encabezados.
 
@@ -314,7 +288,6 @@ def exportar_pagos(
         # 6. Recuperar los pagos mediante paginación.
 
         while True:
-
             resultado = ver_pagos(
                 pedido_id=pedido_id,
                 cliente_id=cliente_id,
@@ -322,7 +295,7 @@ def exportar_pagos(
                 fecha_desde=fecha_desde,
                 fecha_hasta=fecha_hasta,
                 limit=limit,
-                offset=offset
+                offset=offset,
             )
 
             pagos = resultado["datos"]
@@ -354,6 +327,7 @@ def exportar_pagos(
 # ------------------------------------------------------------
 # 09.03 — EXPORTACIÓN DEL CIERRE DE CAJA
 # ------------------------------------------------------------
+
 
 def exportar_cierre_caja(fecha=None):
     """
@@ -419,7 +393,7 @@ def exportar_cierre_caja(fecha=None):
         "total_tarjeta",
         "total_pagos",
         "pagos_efectivo",
-        "pagos_tarjeta"
+        "pagos_tarjeta",
     ]
 
     # 2. Obtener el resumen diario.
@@ -432,13 +406,9 @@ def exportar_cierre_caja(fecha=None):
     # 3. Crear un archivo virtual en memoria.
 
     with StringIO(newline="") as archivo:
-
         # 4. Crear el escritor CSV.
 
-        writer = csv.DictWriter(
-            archivo,
-            fieldnames=columnas
-        )
+        writer = csv.DictWriter(archivo, fieldnames=columnas)
 
         # 5. Escribir los encabezados.
 
@@ -454,7 +424,3 @@ def exportar_cierre_caja(fecha=None):
         # 7. Devolver el contenido completo del CSV.
 
         return archivo.getvalue()
-
-
-
-

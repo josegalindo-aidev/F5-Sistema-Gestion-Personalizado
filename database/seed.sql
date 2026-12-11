@@ -1,4 +1,4 @@
------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------
 -- INSTRUCCIONES:
 -- 1. Tener MySQL Server instalado y en funcionamiento.
 -- 2. Abrir el terminal desde la carpeta del proyecto.
@@ -10,7 +10,7 @@
 --
 -- Solo es necesario inicializar la base de datos una vez.
 -- No es necesario utilizar MySQL Workbench.
-----------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------
 
 SET NAMES utf8mb4;
 

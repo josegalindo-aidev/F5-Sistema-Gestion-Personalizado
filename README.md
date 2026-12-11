@@ -8,7 +8,7 @@ https://github.com/Factoria-F5-madrid/IA-Project-CRUD
 ![Estado](https://img.shields.io/badge/Estado-En%20desarrollo-yellow)
 ![Metodología](https://img.shields.io/badge/Metodología-TDD%20%7C%20Agile-green)
 
-> **Nota:** El lenguaje, framework, base de datos y demás tecnologías de implementación están pendientes de decisión por parte del equipo. Este documento se actualizará después de la reunión técnica.
+Stack acordado: Python, FastAPI y MySQL. Cada integrante ejecuta MySQL en local; el repositorio comparte el esquema y datos de ejemplo, nunca credenciales.
 
 ---
 
@@ -63,68 +63,27 @@ El proyecto pretende abordar estas necesidades mediante una solución centraliza
 
 ### Funcionalidades
 
-Las funcionalidades definitivas se concretarán mediante historias de usuario priorizadas en el Product Backlog.
-
-- Pendiente de definición por el equipo.
-- Pendiente de definición por el equipo.
-- Pendiente de definición por el equipo.
+El alcance del sprint se concreta en sus historias de usuario. El sistema gestiona platos, menus, clientes, empleados, usuarios, pedidos y pagos.
 
 ## 4. Arquitectura del sistema
 
-La arquitectura se definirá en función de los requisitos funcionales y no funcionales, así como de las decisiones tecnológicas que adopte el equipo.
+El proyecto usa FastAPI, MySQL y SQL parametrizado con `mysql-connector-python`. El codigo vive en `src/restaurante/` y se organiza en rutas API, configuracion y excepciones comunes, conexion a la base de datos, repositorios CRUD e interfaz web estatica. Las capas adicionales se crearan cuando una funcionalidad las necesite.
 
-Como orientación inicial, se propone una organización modular por responsabilidades, separando las reglas de negocio de los detalles de presentación, persistencia e infraestructura.
+## 5. Tecnologias
 
-La estructura de referencia prevista es:
-
-```text
-src/
-└── business_app/
-    ├── api/              # Adaptadores de entrada / interfaz
-    ├── application/      # Casos de uso y servicios de aplicación
-    ├── core/             # Configuración y componentes comunes
-    ├── domain/           # Entidades y reglas de negocio
-    ├── repositories/     # Contratos de persistencia
-    └── infrastructure/  # Implementaciones técnicas
-tests/
-├── unit/
-└── integration/
-```
-
-Esta estructura es una propuesta inicial y podrá ajustarse cuando se acuerden la arquitectura y las tecnologías definitivas.
-
-## 5. Tecnologías
-
-**Pendientes de selección y aprobación por el equipo.**
-
-En la próxima reunión técnica se evaluarán y acordarán, entre otros, los siguientes elementos:
-
-| Área | Decisión |
+| Area | Decision |
 |---|---|
-| Lenguaje de programación | Pendiente |
-| Framework / tecnología de backend | Pendiente |
-| Tipo de interfaz y API | Pendiente |
-| Base de datos | Pendiente |
-| ORM o mecanismo de acceso a datos | Pendiente |
-| Gestión de migraciones | Pendiente |
-| Framework de pruebas | Pendiente |
-| Análisis estático y formato | Pendiente |
-| Integración continua (CI) | Pendiente |
+| Lenguaje | Python 3.11+ |
+| API | FastAPI |
+| Base de datos | MySQL local por integrante |
+| Acceso a datos | `mysql-connector-python` |
+| Esquema y datos de ejemplo | `database/schema.sql` y `database/seed.sql` |
+| Pruebas | pytest |
+| Calidad | Ruff y GitHub Actions |
 
-Las decisiones adoptadas se registrarán en la documentación técnica del proyecto para mantener la trazabilidad de los acuerdos.
+## 6. Modelo entidad-relacion
 
-## 6. Modelo entidad-relación
-
-El modelo entidad-relación describirá las entidades principales del sistema, sus atributos, relaciones y restricciones.
-
-El diseño se realizará una vez concretados los requisitos y el alcance funcional.
-
-**Diagrama del modelo de datos:** pendiente de elaboración.
-
-La documentación correspondiente se incorporará en `docs/database.md`.
-
-
-
+El esquema fisico esta en `database/schema.sql`; los datos iniciales, en `database/seed.sql`. El repositorio incluye el modelo editable de MySQL Workbench y diagramas en `docs/`. Consulta `docs/database.md` para crear la base local.
 ## 7. Instalación y configuración
 
 ### Requisitos previos
@@ -162,7 +121,7 @@ source .venv/Scripts/activate
 ### Instalar el proyecto y sus dependencias
 
 ```bash
-python -m pip install -e .
+python -m pip install -e ".[dev]"
 ```
 
 La instalación en modo editable permite importar los módulos del paquete `restaurante` sin configurar manualmente `PYTHONPATH`.
@@ -202,35 +161,17 @@ Para una instalación nueva, revisar y ejecutar los siguientes scripts en MySQL:
 
 Si la base de datos ya existe y contiene datos, no volver a ejecutar los scripts sin comprobar previamente sus efectos y realizar una copia de seguridad.
 
-### Requisitos previos
-
-Pendientes de confirmar. Como mínimo, se documentarán:
-
-- Herramientas de control de versiones.
-- Lenguaje y versión necesarios.
-- Gestor de dependencias.
-- Servicios externos o de infraestructura requeridos.
-
-### Clonar el repositorio
+Con `.env` configurado, comprobar la conexion:
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>
-cd F5-Sistema-Gestion-Personalizado
+python -c "from restaurante.database.connection import get_connection; c = get_connection(); print('MySQL OK'); c.close()"
 ```
-
-### Configuración del entorno
-
-Los pasos para crear el entorno, instalar dependencias y configurar las variables locales se añadirán cuando se haya definido el stack tecnológico.
-
-Los secretos, contraseñas y credenciales deberán mantenerse fuera del repositorio. Cuando corresponda, se proporcionará un archivo `.env.example` con las variables necesarias y sin valores sensibles.
-
-
 
 ## 8. Ejecución del proyecto
 
 ### Ejecución y comprobación del Backend
 
-El Backend puede utilizarse de forma independiente mientras se desarrolla la API y la interfaz de usuario.
+La API FastAPI sirve los endpoints y la interfaz web desde el mismo servidor.
 
 Desde la raíz del proyecto, con el entorno virtual activado:
 
@@ -247,7 +188,7 @@ from restaurante.repositories import (
     ver_clientes,
     ver_empleados,
     ver_pedidos,
-    ver_pagos
+    ver_pagos,
 )
 
 print(ver_platos())
@@ -276,28 +217,23 @@ print(ver_pagos())
 | `repositories/caja.py` | Cierre de caja. |
 | `repositories/exportacion.py` | Exportación de datos. |
 
-### Estado de validación
+### Estado de validacion de esta preparacion
 
-- Conexión con MySQL: verificada.
-- Importación de los módulos del Backend: verificada.
-- Instalación en modo editable: verificada.
-- Consultas de platos, menús, clientes, empleados, pedidos y pagos: verificadas.
-- Validación completa de las operaciones de escritura, autenticación y escenarios de error: pendiente.
-- Inicialización desde cero de la base de datos en el entorno de otros integrantes: pendiente de validación.
+- pytest: 1 prueba pasa; el proyecto aun no tiene pruebas API o repositorio.
+- Ruff lint y formato: pasan localmente.
+- La conexion a MySQL y el arranque en una instalacion limpia deben comprobarse con una instancia local siguiendo `docs/database.md`.
+- Esta preparacion no ejecuta operaciones CRUD contra una base MySQL.
+### Iniciar la API
 
-La ejecución de la API y de la interfaz de usuario se documentará conforme avance su integración.
+```bash
+python -m uvicorn restaurante.main:app --reload
+```
+
+Documentacion: `http://127.0.0.1:8000/docs`; interfaz: `http://127.0.0.1:8000/web/`.
+
 ## 9. Pruebas y calidad
 
-El equipo establecerá una estrategia de pruebas automatizadas coherente con la arquitectura y las tecnologías seleccionadas.
-
-Se aplicará el ciclo TDD:
-
-1. **Red:** escribir una prueba que describa el comportamiento esperado y comprobar que falla.
-2. **Green:** implementar el código mínimo necesario para superar la prueba.
-3. **Refactor:** mejorar el diseño y la calidad del código manteniendo las pruebas en verde.
-
-Los comandos para ejecutar las pruebas, medir cobertura y realizar análisis de calidad se incorporarán una vez seleccionadas las herramientas.
-
+Ciclo de trabajo recomendado: Red, Green, Refactor. Ejecuta `pytest`, `ruff check .` y `ruff format --check .`. La CI ejecuta estas comprobaciones en cada PR hacia `main`.
 ## 10. Documentación
 
 La documentación técnica y funcional se organizará en el directorio `docs/`.

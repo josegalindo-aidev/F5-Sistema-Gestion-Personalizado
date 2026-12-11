@@ -1,10 +1,14 @@
-from business_app.core.exceptions import (
+import pytest
+
+from restaurante.core.exceptions import (
     ApplicationError,
     BusinessRuleError,
-    ResourceNotFoundError,
+    NotFoundError,
 )
 
 
+# Pruebas unitarias
+@pytest.mark.unit
 def test_application_exceptions_share_common_base():
-    assert issubclass(ResourceNotFoundError, ApplicationError)
+    assert issubclass(NotFoundError, ApplicationError)
     assert issubclass(BusinessRuleError, ApplicationError)

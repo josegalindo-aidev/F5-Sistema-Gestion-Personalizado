@@ -1,15 +1,10 @@
+import re
+
 import mysql.connector
 
-from restaurante.database.connection import get_connection
-from restaurante.core.exceptions import (
-    ValidationError,
-    NotFoundError,
-    ConflictError,
-    DatabaseError
-)
-import re
 from restaurante.core.authentication import hash_password
-
+from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.connection import get_connection
 
 # ============================================================
 # MÓDULO 03 — GESTIÓN DE CLIENTES
@@ -34,6 +29,7 @@ from restaurante.core.authentication import hash_password
 # ------------------------------------------------------------
 # 03.01 — CONSULTA GENERAL DE CLIENTES
 # ------------------------------------------------------------
+
 
 def ver_clientes(nombre=None, apellido=None, limit=10, offset=0):
     """
@@ -90,34 +86,21 @@ def ver_clientes(nombre=None, apellido=None, limit=10, offset=0):
 
     # 1. Validar los filtros de búsqueda.
 
-    for campo, valor in (
-        ("nombre", nombre),
-        ("apellido", apellido)
-    ):
-
+    for campo, valor in (("nombre", nombre), ("apellido", apellido)):
         if valor is not None:
-
             if not isinstance(valor, str):
-                raise ValidationError(
-                    f"El filtro {campo} debe ser un texto."
-                )
+                raise ValidationError(f"El filtro {campo} debe ser un texto.")
 
             if not valor.strip() or len(valor.strip()) > 100:
-                raise ValidationError(
-                    f"El filtro {campo} no es válido."
-                )
+                raise ValidationError(f"El filtro {campo} no es válido.")
 
     # 2. Validar los parámetros de paginación.
 
     if type(limit) is not int or not 1 <= limit <= 100:
-        raise ValidationError(
-            "El límite debe estar entre 1 y 100."
-        )
+        raise ValidationError("El límite debe estar entre 1 y 100.")
 
     if type(offset) is not int or offset < 0:
-        raise ValidationError(
-            "El offset debe ser un entero no negativo."
-        )
+        raise ValidationError("El offset debe ser un entero no negativo.")
 
     # 3. Construir los filtros dinámicos.
     #
@@ -169,11 +152,7 @@ def ver_clientes(nombre=None, apellido=None, limit=10, offset=0):
         # 7. Contar los clientes que cumplen los filtros.
         # No se aplica paginación a esta consulta.
 
-        sql_total = (
-            "SELECT COUNT(*) AS total "
-            + relacion
-            + where
-        )
+        sql_total = "SELECT COUNT(*) AS total " + relacion + where
 
         cursor.execute(sql_total, tuple(parametros))
 
@@ -184,41 +163,36 @@ def ver_clientes(nombre=None, apellido=None, limit=10, offset=0):
         # Se seleccionan explícitamente los campos permitidos.
         # No se incluye el campo password_hash.
 
-        sql_datos = """
+        sql_datos = (
+            """
             SELECT
                 c.cliente_id,
                 c.nombre,
                 c.apellido,
                 c.telefono,
                 u.email
-        """ + relacion + where + """
+        """
+            + relacion
+            + where
+            + """
             ORDER BY c.cliente_id
             LIMIT %s OFFSET %s
         """
-
-        cursor.execute(
-            sql_datos,
-            tuple(parametros + [limit, offset])
         )
+
+        cursor.execute(sql_datos, tuple(parametros + [limit, offset]))
 
         clientes = cursor.fetchall()
 
         # 9. Devolver los datos y la información de paginación.
         # Se mantiene el contrato común de consultas generales.
 
-        return {
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "datos": clientes
-        }
+        return {"total": total, "limit": limit, "offset": offset, "datos": clientes}
 
     except mysql.connector.Error as e:
         # 10. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se han podido consultar los clientes."
-        ) from e
+        raise DatabaseError("No se han podido consultar los clientes.") from e
 
     finally:
         # 11. Liberar los recursos utilizados.
@@ -234,6 +208,7 @@ def ver_clientes(nombre=None, apellido=None, limit=10, offset=0):
 # ------------------------------------------------------------
 # 03.02 — CONSULTA INDIVIDUAL DE UN CLIENTE
 # ------------------------------------------------------------
+
 
 def ver_cliente(cliente_id):
     """
@@ -284,9 +259,7 @@ def ver_cliente(cliente_id):
     # 1. Validar el identificador recibido.
 
     if type(cliente_id) is not int or cliente_id <= 0:
-        raise ValidationError(
-            "Identificador de cliente no válido."
-        )
+        raise ValidationError("Identificador de cliente no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -338,9 +311,7 @@ def ver_cliente(cliente_id):
     except mysql.connector.Error as e:
         # 8. Gestionar los errores internos de MySQL.
 
-        raise DatabaseError(
-            "No se ha podido consultar el cliente."
-        ) from e
+        raise DatabaseError("No se ha podido consultar el cliente.") from e
 
     finally:
         # 9. Liberar los recursos utilizados.
@@ -357,13 +328,8 @@ def ver_cliente(cliente_id):
 # 03.03 — REGISTRO DE UN CLIENTE
 # ------------------------------------------------------------
 
-def registrar_cliente(
-    nombre,
-    apellido,
-    email,
-    password,
-    telefono=None
-):
+
+def registrar_cliente(nombre, apellido, email, password, telefono=None):
     """
     Registra un cliente y crea su cuenta de usuario asociada.
 
@@ -436,21 +402,12 @@ def registrar_cliente(
 
     # 1. Validar y normalizar el nombre y el apellido.
 
-    for campo, valor in (
-        ("nombre", nombre),
-        ("apellido", apellido)
-    ):
-
+    for campo, valor in (("nombre", nombre), ("apellido", apellido)):
         if not isinstance(valor, str):
-            raise ValidationError(
-                f"El campo {campo} debe ser un texto."
-            )
+            raise ValidationError(f"El campo {campo} debe ser un texto.")
 
         if not valor.strip() or len(valor.strip()) > 100:
-            raise ValidationError(
-                f"El campo {campo} debe contener "
-                "entre 1 y 100 caracteres."
-            )
+            raise ValidationError(f"El campo {campo} debe contener entre 1 y 100 caracteres.")
 
     nombre = nombre.strip()
     apellido = apellido.strip()
@@ -460,51 +417,34 @@ def registrar_cliente(
     # Esta validación no garantiza que el correo exista.
 
     if not isinstance(email, str):
-        raise ValidationError(
-            "El correo electrónico debe ser un texto."
-        )
+        raise ValidationError("El correo electrónico debe ser un texto.")
 
     email = email.strip().lower()
 
-    if (
-        len(email) > 254
-        or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
-    ):
-        raise ValidationError(
-            "Correo electrónico no válido."
-        )
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise ValidationError("Correo electrónico no válido.")
 
     # 3. Validar la contraseña.
     # No se modifica la contraseña original mediante strip().
 
     if not isinstance(password, str):
-        raise ValidationError(
-            "La contraseña debe ser un texto."
-        )
+        raise ValidationError("La contraseña debe ser un texto.")
 
     if not password.strip() or not 15 <= len(password) <= 128:
-        raise ValidationError(
-            "La contraseña debe contener entre "
-            "15 y 128 caracteres."
-        )
+        raise ValidationError("La contraseña debe contener entre 15 y 128 caracteres.")
 
     # 4. Validar el teléfono opcional.
     # Se almacena como texto para conservar prefijos
     # internacionales y posibles ceros iniciales.
 
     if telefono is not None:
-
         if not isinstance(telefono, str):
-            raise ValidationError(
-                "El teléfono debe ser un texto."
-            )
+            raise ValidationError("El teléfono debe ser un texto.")
 
         telefono = telefono.strip()
 
         if len(telefono) > 20:
-            raise ValidationError(
-                "El teléfono no puede superar 20 caracteres."
-            )
+            raise ValidationError("El teléfono no puede superar 20 caracteres.")
 
         if not telefono:
             telefono = None
@@ -540,15 +480,13 @@ def registrar_cliente(
             FROM roles
             WHERE tipo_roles = %s
             """,
-            ("cliente",)
+            ("cliente",),
         )
 
         rol = cursor.fetchone()
 
         if rol is None:
-            raise DatabaseError(
-                "El rol cliente no está configurado."
-            )
+            raise DatabaseError("El rol cliente no está configurado.")
 
         rol_id = rol["rol_id"]
 
@@ -560,13 +498,11 @@ def registrar_cliente(
             FROM usuarios
             WHERE email = %s
             """,
-            (email,)
+            (email,),
         )
 
         if cursor.fetchone() is not None:
-            raise ConflictError(
-                "El correo electrónico ya está registrado."
-            )
+            raise ConflictError("El correo electrónico ya está registrado.")
 
         # 10. Crear el registro del cliente.
 
@@ -579,7 +515,7 @@ def registrar_cliente(
             )
             VALUES (%s, %s, %s)
             """,
-            (nombre, apellido, telefono)
+            (nombre, apellido, telefono),
         )
 
         # 11. Recuperar el cliente_id generado automáticamente.
@@ -602,12 +538,7 @@ def registrar_cliente(
             )
             VALUES (%s, %s, %s, NULL, %s)
             """,
-            (
-                email,
-                password_hash,
-                rol_id,
-                cliente_id
-            )
+            (email, password_hash, rol_id, cliente_id),
         )
 
         # 13. Confirmar ambas operaciones.
@@ -623,7 +554,7 @@ def registrar_cliente(
             "nombre": nombre,
             "apellido": apellido,
             "telefono": telefono,
-            "email": email
+            "email": email,
         }
 
     except (ConflictError, DatabaseError):
@@ -645,13 +576,9 @@ def registrar_cliente(
         # frente a registros concurrentes.
 
         if e.errno == 1062:
-            raise ConflictError(
-                "Ya existe un usuario con esos datos."
-            ) from e
+            raise ConflictError("Ya existe un usuario con esos datos.") from e
 
-        raise DatabaseError(
-            "No se ha podido registrar el cliente."
-        ) from e
+        raise DatabaseError("No se ha podido registrar el cliente.") from e
 
     finally:
         # 17. Liberar los recursos utilizados.
@@ -663,17 +590,13 @@ def registrar_cliente(
             if conexion is not None:
                 conexion.close()
 
+
 # ------------------------------------------------------------
 # 03.04 — ACTUALIZACIÓN DE LOS DATOS DE UN CLIENTE
 # ------------------------------------------------------------
 
-def actualizar_cliente(
-    cliente_id,
-    nombre=None,
-    apellido=None,
-    telefono=None,
-    email=None
-):
+
+def actualizar_cliente(cliente_id, nombre=None, apellido=None, telefono=None, email=None):
     """
     Actualiza parcialmente los datos personales de un cliente
     y el correo electrónico de su cuenta de usuario.
@@ -742,19 +665,12 @@ def actualizar_cliente(
     # 1. Validar el identificador del cliente.
 
     if type(cliente_id) is not int or cliente_id <= 0:
-        raise ValidationError(
-            "Identificador de cliente no válido."
-        )
+        raise ValidationError("Identificador de cliente no válido.")
 
     # 2. Comprobar que se ha proporcionado algún campo.
 
-    if all(
-        valor is None
-        for valor in (nombre, apellido, telefono, email)
-    ):
-        raise ValidationError(
-            "Debe proporcionar algún campo para actualizar."
-        )
+    if all(valor is None for valor in (nombre, apellido, telefono, email)):
+        raise ValidationError("Debe proporcionar algún campo para actualizar.")
 
     # 3. Preparar los campos de la tabla clientes.
 
@@ -763,22 +679,10 @@ def actualizar_cliente(
 
     # 4. Validar el nombre y el apellido.
 
-    for campo, valor in (
-        ("nombre", nombre),
-        ("apellido", apellido)
-    ):
-
+    for campo, valor in (("nombre", nombre), ("apellido", apellido)):
         if valor is not None:
-
-            if (
-                not isinstance(valor, str)
-                or not valor.strip()
-                or len(valor.strip()) > 100
-            ):
-                raise ValidationError(
-                    f"El campo {campo} debe contener "
-                    "entre 1 y 100 caracteres."
-                )
+            if not isinstance(valor, str) or not valor.strip() or len(valor.strip()) > 100:
+                raise ValidationError(f"El campo {campo} debe contener entre 1 y 100 caracteres.")
 
             campos_cliente.append(f"{campo} = %s")
             valores_cliente.append(valor.strip())
@@ -789,18 +693,13 @@ def actualizar_cliente(
     # Una cadena vacía permite eliminar el teléfono.
 
     if telefono is not None:
-
         if not isinstance(telefono, str):
-            raise ValidationError(
-                "El teléfono debe ser un texto."
-            )
+            raise ValidationError("El teléfono debe ser un texto.")
 
         telefono = telefono.strip()
 
         if len(telefono) > 20:
-            raise ValidationError(
-                "El teléfono no puede superar 20 caracteres."
-            )
+            raise ValidationError("El teléfono no puede superar 20 caracteres.")
 
         campos_cliente.append("telefono = %s")
         valores_cliente.append(telefono or None)
@@ -808,21 +707,13 @@ def actualizar_cliente(
     # 6. Validar y normalizar el correo electrónico.
 
     if email is not None:
-
         if not isinstance(email, str):
-            raise ValidationError(
-                "El correo electrónico debe ser un texto."
-            )
+            raise ValidationError("El correo electrónico debe ser un texto.")
 
         email = email.strip().lower()
 
-        if (
-            len(email) > 254
-            or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
-        ):
-            raise ValidationError(
-                "Correo electrónico no válido."
-            )
+        if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise ValidationError("Correo electrónico no válido.")
 
     # 7. Inicializar los recursos de conexión.
 
@@ -854,15 +745,13 @@ def actualizar_cliente(
             WHERE c.cliente_id = %s
             FOR UPDATE
             """,
-            (cliente_id,)
+            (cliente_id,),
         )
 
         cliente = cursor.fetchone()
 
         if cliente is None:
-            raise NotFoundError(
-                "Cliente no encontrado."
-            )
+            raise NotFoundError("Cliente no encontrado.")
 
         usuario_id = cliente["usuario_id"]
 
@@ -873,19 +762,13 @@ def actualizar_cliente(
         # Los valores se transmiten mediante parámetros.
 
         if campos_cliente:
-
             sql_cliente = (
-                "UPDATE clientes SET "
-                + ", ".join(campos_cliente)
-                + " WHERE cliente_id = %s"
+                "UPDATE clientes SET " + ", ".join(campos_cliente) + " WHERE cliente_id = %s"
             )
 
             valores_cliente.append(cliente_id)
 
-            cursor.execute(
-                sql_cliente,
-                tuple(valores_cliente)
-            )
+            cursor.execute(sql_cliente, tuple(valores_cliente))
 
         # 11. Actualizar el correo electrónico si se solicita.
         #
@@ -896,14 +779,13 @@ def actualizar_cliente(
         # revierten las modificaciones de la tabla clientes.
 
         if email is not None:
-
             cursor.execute(
                 """
                 UPDATE usuarios
                 SET email = %s
                 WHERE usuario_id = %s
                 """,
-                (email, usuario_id)
+                (email, usuario_id),
             )
 
         # 12. Recuperar los datos actualizados.
@@ -924,7 +806,7 @@ def actualizar_cliente(
                 ON c.cliente_id = u.cliente_id
             WHERE c.cliente_id = %s
             """,
-            (cliente_id,)
+            (cliente_id,),
         )
 
         cliente_actualizado = cursor.fetchone()
@@ -938,7 +820,6 @@ def actualizar_cliente(
         return cliente_actualizado
 
     except NotFoundError:
-
         # 15. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -947,7 +828,6 @@ def actualizar_cliente(
         raise
 
     except mysql.connector.Error as e:
-
         # 16. Revertir todos los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -956,16 +836,11 @@ def actualizar_cliente(
         # El error 1062 corresponde a una clave duplicada.
 
         if e.errno == 1062:
-            raise ConflictError(
-                "El correo electrónico ya está registrado."
-            ) from e
+            raise ConflictError("El correo electrónico ya está registrado.") from e
 
-        raise DatabaseError(
-            "No se ha podido actualizar el cliente."
-        ) from e
+        raise DatabaseError("No se ha podido actualizar el cliente.") from e
 
     finally:
-
         # 17. Liberar los recursos utilizados.
 
         try:
@@ -979,6 +854,7 @@ def actualizar_cliente(
 # ------------------------------------------------------------
 # 03.05 — ELIMINACIÓN CONDICIONADA DE UN CLIENTE
 # ------------------------------------------------------------
+
 
 def eliminar_cliente(cliente_id):
     """
@@ -1041,9 +917,7 @@ def eliminar_cliente(cliente_id):
     # 1. Validar el identificador del cliente.
 
     if type(cliente_id) is not int or cliente_id <= 0:
-        raise ValidationError(
-            "Identificador de cliente no válido."
-        )
+        raise ValidationError("Identificador de cliente no válido.")
 
     # 2. Inicializar los recursos de conexión.
 
@@ -1080,15 +954,13 @@ def eliminar_cliente(cliente_id):
             WHERE c.cliente_id = %s
             FOR UPDATE
             """,
-            (cliente_id,)
+            (cliente_id,),
         )
 
         cliente = cursor.fetchone()
 
         if cliente is None:
-            raise NotFoundError(
-                "Cliente no encontrado."
-            )
+            raise NotFoundError("Cliente no encontrado.")
 
         usuario_id = cliente["usuario_id"]
 
@@ -1108,14 +980,11 @@ def eliminar_cliente(cliente_id):
             LIMIT 1
             FOR UPDATE
             """,
-            (cliente_id,)
+            (cliente_id,),
         )
 
         if cursor.fetchone() is not None:
-            raise ConflictError(
-                "No se puede eliminar un cliente "
-                "con pedidos asociados."
-            )
+            raise ConflictError("No se puede eliminar un cliente con pedidos asociados.")
 
         # 6. Eliminar primero la cuenta de usuario.
         #
@@ -1130,7 +999,7 @@ def eliminar_cliente(cliente_id):
             DELETE FROM usuarios
             WHERE usuario_id = %s
             """,
-            (usuario_id,)
+            (usuario_id,),
         )
 
         # 7. Eliminar el registro del cliente.
@@ -1140,7 +1009,7 @@ def eliminar_cliente(cliente_id):
             DELETE FROM clientes
             WHERE cliente_id = %s
             """,
-            (cliente_id,)
+            (cliente_id,),
         )
 
         # 8. Preparar los datos que se devolverán.
@@ -1154,7 +1023,7 @@ def eliminar_cliente(cliente_id):
             "nombre": cliente["nombre"],
             "apellido": cliente["apellido"],
             "telefono": cliente["telefono"],
-            "email": cliente["email"]
+            "email": cliente["email"],
         }
 
         # 9. Confirmar ambas eliminaciones.
@@ -1166,7 +1035,6 @@ def eliminar_cliente(cliente_id):
         return cliente_eliminado
 
     except (NotFoundError, ConflictError):
-
         # 11. Revertir los cambios ante errores controlados.
 
         if conexion is not None:
@@ -1175,7 +1043,6 @@ def eliminar_cliente(cliente_id):
         raise
 
     except mysql.connector.Error as e:
-
         # 12. Revertir los cambios ante errores de MySQL.
 
         if conexion is not None:
@@ -1190,16 +1057,12 @@ def eliminar_cliente(cliente_id):
 
         if e.errno == 1451:
             raise ConflictError(
-                "No se puede eliminar el cliente "
-                "porque tiene registros asociados."
+                "No se puede eliminar el cliente porque tiene registros asociados."
             ) from e
 
-        raise DatabaseError(
-            "No se ha podido eliminar el cliente."
-        ) from e
+        raise DatabaseError("No se ha podido eliminar el cliente.") from e
 
     finally:
-
         # 13. Liberar los recursos utilizados.
 
         try:
@@ -1208,6 +1071,3 @@ def eliminar_cliente(cliente_id):
         finally:
             if conexion is not None:
                 conexion.close()
-
-
-
