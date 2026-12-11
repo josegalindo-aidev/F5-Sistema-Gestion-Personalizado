@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from restaurante.api.dependencies import get_current_user
 from restaurante.main import app
 
 pytestmark = pytest.mark.integration
@@ -8,8 +9,12 @@ pytestmark = pytest.mark.integration
 
 @pytest.fixture
 def client():
-    with TestClient(app) as test_client:
-        yield test_client
+    app.dependency_overrides[get_current_user] = lambda: {"rol": "admin", "empleado_id": 1}
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_get_platos_lee_la_primera_pagina_de_mysql(client):
