@@ -2,11 +2,11 @@
 
 **Destino previsto:** implementar en la rama de trabajo del sprint basada en `sprint/1` y después integrar mediante una PR dirigida a `sprint/1`.
 
-**Objetivo:** acordar la experiencia, los límites técnicos y los criterios de aceptación antes de escribir la interfaz. Esta guía toma ideas útiles de `feature/docker-compose`, pero define la solución para la estructura y los contratos de `sprint/1`.
+**Objetivo:** documentar la experiencia aprobada, los límites técnicos y los criterios de aceptación de esta entrega. Esta guía toma ideas útiles de `feature/docker-compose`, pero define la solución para la estructura y los contratos de `sprint/1`.
 
 ## 1. Contexto y decisiones de base
 
-La aplicación sirve una interfaz estática desde `src/restaurante/web/` mediante FastAPI. La página actual `/web/` es la consulta de platos, y las pruebas de integración esperan que allí se carguen `styles.css` y `app.js`. La interfaz debe evolucionar de forma explícita para que Inicio, Platos y Menús tengan páginas y recursos coherentes.
+La aplicación sirve una interfaz estática desde `src/restaurante/web/` mediante FastAPI. La página actual `/web/` es la consulta de platos. Para esta historia, `/web/` pasa a ser Inicio y la consulta existente se conserva en `/web/platos.html`; Menús se añade en `/web/menus.html`.
 
 Referencias vigentes:
 
@@ -27,11 +27,11 @@ Referencias vigentes:
 8. Los datos recibidos se insertan con APIs seguras del DOM (`createElement`, `textContent`); no se interpolan datos de la API con `innerHTML`.
 9. Los nombres, etiquetas y mensajes visibles se presentan en español. Los nombres de archivos, variables y funciones siguen la convención vigente del código y se mantienen consistentes dentro de cada módulo.
 
-### Decisión funcional asumida
+### Decisión funcional aprobada
 
-La interfaz se considera un panel de consulta/gestión del restaurante. En Menús, la opción inicial será **Todos** y se ofrecerán filtros **Activos** e **Inactivos**. Cada tarjeta indicará claramente el estado del menú y la disponibilidad de sus componentes. La pantalla no debe insinuar que un menú inactivo se puede comprar.
+**Decisiones aprobadas para esta entrega:** implementar Inicio y la consulta pública de menús mediante `ver_menus()`. El catálogo muestra exclusivamente menús activos; no ofrece filtro de activos/inactivos ni consulta menús inactivos. La API es responsable de aplicar esta regla, y la interfaz presenta el estado activo y la disponibilidad de cada componente. La consulta de platos existente se conserva como página separada.
 
-La interfaz no implementa autorización. No debe tratar un control visual como frontera de seguridad. Si el producto requiere ocultar datos inactivos a clientes o proteger estas páginas por rol, hay que definirlo como requisito de autenticación/autorización antes de exponer la vista a esos usuarios.
+La interfaz no implementa autorización. La consulta pública de menús depende del filtro aplicado por la API; un control visual nunca es una frontera de seguridad.
 
 ## 2. Alcance
 
@@ -39,7 +39,7 @@ La interfaz no implementa autorización. No debe tratar un control visual como f
 
 - Página de Inicio con identidad del sistema y accesos visibles a Platos y Menús.
 - Navegación común, accesible por teclado, con indicación de página actual.
-- Página de consulta de Menús con tarjetas, filtros de estado y paginación.
+- Página pública de consulta de Menús activos con tarjetas y paginación.
 - Visualización de nombre, precio, estado y los cuatro componentes: entrante, principal, postre y bebida.
 - Estado de disponibilidad de cada plato componente.
 - Mensajes de carga, error y ausencia de resultados.
@@ -81,14 +81,13 @@ La barra de navegación debe:
 
 ## 4. Experiencia de consulta de menús
 
-### Filtros y paginación
+### Consulta y paginación
 
-- Filtro `menu_activo`: valores vacíos (Todos), `1` (Activos) y `0` (Inactivos).
 - Selector de cantidad por página con un rango compatible con el API; valores recomendados: 6, 10 y 20. El backend valida `limit` entre 1 y 100.
-- Cada nueva consulta por filtro vuelve a `offset = 0`.
+- Cambiar la cantidad por página vuelve a `offset = 0`.
 - Anterior y Siguiente cambian el offset por el `limit` actual y se desactivan en los límites o mientras carga.
 - Mostrar total y página actual. Con cero resultados, mostrar un estado vacío claro y desactivar ambos controles.
-- Al fallar una consulta, borrar o marcar los resultados anteriores para evitar que parezcan coincidir con los filtros nuevos.
+- Al fallar una consulta, borrar los resultados anteriores para que no parezcan corresponder a la página solicitada.
 
 ### Tarjeta de menú
 
@@ -96,7 +95,7 @@ Cada tarjeta presenta la información en este orden:
 
 1. Nombre del menú.
 2. Precio formateado como moneda EUR con configuración regional española.
-3. Estado del menú: Activo o Inactivo, con texto y estilo distinguibles.
+3. Estado del menú: Activo, con texto visible.
 4. Componentes en orden estable: Entrante, Principal, Postre y Bebida.
 5. Para cada componente, nombre del plato y estado Disponible/No disponible.
 
@@ -106,21 +105,22 @@ Un menú puede estar activo y contener un plato que posteriormente haya dejado d
 
 ## 5. Contrato HTTP requerido
 
-En `sprint/1` ya existe el repositorio de menús con una función de consulta y un formato documentado, pero todavía no hay un router `/menus` registrado en `main.py`. La UI no debe considerarse completa hasta que el endpoint exista y esté probado.
+La función `ver_menus()` y el router `GET /menus` están disponibles en la rama de trabajo de esta historia. Antes de integrar la UI en `sprint/1`, la rama objetivo debe contener ese router, su registro en `main.py` y las pruebas del contrato.
 
 ### Endpoint esperado
 
 ```http
-GET /menus?menu_activo=1&limit=6&offset=0
+GET /menus?limit=6&offset=0
 ```
 
 Parámetros:
 
 | Parámetro | Tipo | Significado |
 |---|---|---|
-| `menu_activo` | entero opcional (`0` o `1`) | Filtra menús inactivos o activos. Ausente significa todos. |
 | `limit` | entero | Elementos por página; válido entre 1 y 100. |
 | `offset` | entero | Número de elementos a omitir; debe ser no negativo. |
+
+El endpoint aplica `menu_activo=1` internamente. El navegador no envía un filtro de estado y no debe recibir menús inactivos.
 
 Respuesta de éxito esperada:
 
@@ -155,9 +155,9 @@ El número de ejemplo no fija el tipo serializado del precio. El endpoint debe e
 
 ### Dependencia de integración y recomendación
 
-La función `ver_menus` ya existe en `sprint/1`, pero la ruta HTTP no está registrada. La recomendación es tratar esta tarea como una **historia vertical completa**: incluir el router de solo lectura `GET /menus`, registrarlo en `main.py`, probar su contrato y conectar la interfaz en la misma PR. Así la PR entrega una consulta utilizable y no una pantalla que dependa de trabajo futuro. Coordinar la revisión de la ruta con la persona responsable del backend.
+La rama actual ya incluye el router de solo lectura `GET /menus`, su registro en `main.py` y pruebas unitarias del contrato. La integración de la UI debe dirigirse a una rama `sprint/1` que incluya previamente esa API, bien porque ya se haya integrado o porque se incluya en la misma PR.
 
-Si el alcance acordado del equipo exige separar la ruta de la UI, la PR de frontend debe depender explícitamente de la PR API y no declararse funcional hasta que `GET /menus` esté integrado en `sprint/1`.
+Si API y frontend se revisan en PR separadas, la PR de frontend depende explícitamente de la integración de la PR API en `sprint/1`.
 
 No se deben simular datos de menús como sustituto silencioso de una API ausente en la versión integrada.
 
@@ -171,7 +171,7 @@ src/restaurante/web/
 ├── styles.css       # Estilos existentes de Platos y reglas compartidas
 ├── app.js           # Lógica existente de consulta de platos
 ├── menus.html       # Vista de consulta de menús
-├── menus.css        # Estilos específicos de tarjetas/filtros de Menús
+├── menus.css        # Estilos específicos de tarjetas y paginación de Menús
 └── menus.js         # Consulta, estados y paginación de Menús
 ```
 
@@ -202,7 +202,7 @@ Antes de mover la página actual de platos fuera de `index.html`, actualizar la 
 
 ## 9. Robustez y seguridad del cliente
 
-- Construir parámetros con `URLSearchParams`, preservando el valor `0` como filtro válido.
+- Construir los parámetros `limit` y `offset` con `URLSearchParams`; no enviar `menu_activo=0`.
 - Evitar solicitudes duplicadas mientras una consulta está en curso y restaurar controles en `finally`.
 - Validar que la respuesta tenga la forma esperada antes de acceder a `datos`, `total` y componentes.
 - Formatear precio con `Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" })` o equivalente.
@@ -223,12 +223,11 @@ Antes de mover la página actual de platos fuera de `index.html`, actualizar la 
 ### Menús
 
 - `GET /web/menus.html` carga la interfaz sin errores de consola.
-- La carga inicial consulta el endpoint integrado con `menu_activo` ausente, `limit` válido y `offset=0`.
-- Cambiar el filtro envía `menu_activo=1`, `menu_activo=0` o lo omite para Todos y restablece el offset.
+- La carga consulta solo menús activos y cambiar el límite restablece el offset.
 - La tarjeta muestra nombre, precio, estado y los cuatro componentes con su disponibilidad.
 - La respuesta vacía, un fallo HTTP, una respuesta no JSON y una estructura inesperada producen estados comprensibles sin romper la página.
 - La paginación respeta total, limit y offset; no permite avanzar o retroceder fuera de rango.
-- Un menú inactivo o con un componente no disponible queda identificado claramente; la interfaz no lo presenta como comprable.
+- La respuesta pública no contiene menús inactivos. La disponibilidad de cada plato componente se indica por separado.
 
 ### Diseño y accesibilidad
 
@@ -250,7 +249,7 @@ Revisión manual en navegador:
 
 - Escritorio y anchura móvil.
 - Teclado: tabulación, foco, activación de enlaces y botones.
-- Todos/Activos/Inactivos, vacío, error y páginas anterior/siguiente.
+- Catálogo de activos, vacío, error y páginas anterior/siguiente.
 - Sin conexión a imágenes o recursos de terceros.
 
 Seguir [el ciclo de pruebas del repositorio](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/blob/sprint/1/docs/testing.md), ejecutar las comprobaciones exigidas por CI y reportar resultados reales en la PR. No afirmar validación manual si no se ha realizado.
@@ -259,7 +258,7 @@ Seguir [el ciclo de pruebas del repositorio](https://github.com/josegalindo-aide
 
 - Partir de la versión actualizada de `sprint/1`.
 - Mantener la PR acotada a esta historia; indicar si incluye el endpoint `/menus` o depende de otra PR.
-- El flujo del repositorio prescribe ramas `feature/<issue>-<descripcion>`. Si se mantiene el nombre corto `feature/web`, alinearlo con la convención del equipo antes de crear la rama.
+- La rama de trabajo de esta historia es `feature/web_basic`. Para nuevas historias, seguir la convención del repositorio `feature/<issue>-<descripcion>`.
 - Describir las páginas/rutas añadidas, el contrato API, cómo probarlas y cualquier decisión pendiente.
 - Incluir pruebas automatizadas pertinentes y documentación actualizada.
 - Confirmar CI, Ruff y revisión de otra persona según la plantilla de PR.
