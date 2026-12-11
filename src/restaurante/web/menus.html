@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurante Autoservicio - Menús</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="stylesheet" href="/web/home.css">
+  <link rel="stylesheet" href="/web/menus.css">
+  <script src="/web/menus.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="/web/">Restaurante Autoservicio</a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="/web/">Inicio</a><a href="/web/platos.html">Platos</a>
+      <a href="/web/menus.html" aria-current="page">Menús</a>
+    </nav>
+  </div></header>
+  <main class="menus-main">
+    <div class="page-heading"><div><p class="eyebrow">Catálogo público</p><h1>Menús activos</h1></div>
+      <p>Consulta el precio y los platos incluidos en cada menú.</p></div>
+    <section class="menu-controls" aria-label="Controles del catálogo">
+      <label for="menu-limit">Menús por página</label>
+      <select id="menu-limit"><option value="6" selected>6</option><option value="10">10</option><option value="20">20</option></select>
+      <button id="menu-reload" type="button">Actualizar</button>
+    </section>
+    <p id="menu-status" class="menu-status" role="status" aria-live="polite">Cargando menús…</p>
+    <section id="menu-cards" class="menu-grid" aria-label="Menús disponibles"></section>
+    <nav class="menu-pagination" aria-label="Paginación de menús">
+      <button id="menu-previous" type="button" disabled>Anterior</button>
+      <span id="menu-page">Página 1</span>
+      <button id="menu-next" type="button" disabled>Siguiente</button>
+    </nav>
+  </main>
+  <footer class="site-footer"><p>Proyecto Equipo 2 · Factoría F5</p></footer>
+</body>
+</html>
