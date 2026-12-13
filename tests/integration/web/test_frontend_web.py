@@ -1,3 +1,4 @@
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -40,10 +41,15 @@ def test_web_conserva_la_pagina_y_recursos_de_platos(client):
     response = client.get("/web/platos.html")
 
     assert response.status_code == 200
-    assert "<h1>Restaurante Autoservicio</h1>" in response.text
+    assert "<h1>Consulta de platos</h1>" in response.text
     assert 'href="/web/styles.css"' in response.text
     assert 'src="/web/app.js"' in response.text
+    assert 'src="/web/auth.js"' in response.text
 
-    for recurso in ("/web/styles.css", "/web/app.js"):
+    for recurso in (
+        "/web/styles.css",
+        "/web/app.js",
+        "/web/auth.js",
+    ):
         respuesta_recurso = client.get(recurso)
         assert respuesta_recurso.status_code == 200
