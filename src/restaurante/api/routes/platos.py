@@ -49,11 +49,12 @@
 
 from decimal import Decimal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 # Importamos las excepciones personalizadas del Backend
 # que necesitamos gestionar desde este endpoint.
+from restaurante.api.dependencies import require_roles
 from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
 
 # Importamos la función ya implementada en el Backend.
@@ -175,6 +176,7 @@ router = APIRouter(prefix="/platos", tags=["Platos"])
 
 @router.get(
     "",
+    dependencies=[Depends(require_roles("admin", "empleado"))],
     responses={
         200: {
             "content": {
@@ -288,6 +290,7 @@ def listar_platos(
 
 @router.get(
     "/{plato_id}",
+    dependencies=[Depends(require_roles("admin", "empleado"))],
     summary="Consultar un plato por su ID",
     responses={
         200: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},
@@ -325,6 +328,7 @@ def obtener_plato(plato_id: int):
 @router.post(
     "",
     status_code=201,
+    dependencies=[Depends(require_roles("admin"))],
     summary="Crear un plato",
     responses={
         201: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},
@@ -362,6 +366,7 @@ def crear_nuevo_plato(plato: PlatoCrear):
 
 @router.patch(
     "/{plato_id}",
+    dependencies=[Depends(require_roles("admin"))],
     summary="Actualizar parcialmente un plato",
     responses={
         200: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},
@@ -408,6 +413,7 @@ def modificar_plato(plato_id: int, plato: PlatoActualizar):
 
 @router.delete(
     "/{plato_id}",
+    dependencies=[Depends(require_roles("admin"))],
     summary="Eliminar un plato",
     responses={
         200: {"content": {"application/json": {"example": EJEMPLO_PLATO}}},

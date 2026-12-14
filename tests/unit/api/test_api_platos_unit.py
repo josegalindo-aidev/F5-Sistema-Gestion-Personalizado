@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import restaurante.api.routes.platos as platos_route
+from restaurante.api.dependencies import get_current_user
 from restaurante.core.exceptions import DatabaseError, ValidationError
 from restaurante.main import app
 
@@ -10,8 +11,12 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture
 def client():
-    with TestClient(app) as test_client:
-        yield test_client
+    app.dependency_overrides[get_current_user] = lambda: {"rol": "empleado", "empleado_id": 1}
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
 
 
 def test_get_platos_devuelve_resultado_del_backend(monkeypatch, client):
