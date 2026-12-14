@@ -63,11 +63,12 @@ def listar_menus(
     limit: int = 10,
     offset: int = 0,
 ):
-    """Consulta los menús con sus platos, con filtro y paginación opcionales."""
+    """Lista menús activos; el personal también puede solicitar los inactivos."""
     try:
         if usuario is None or usuario["rol"] == "cliente":
             if menu_activo not in (None, 1):
                 raise HTTPException(status_code=403, detail="Solo puedes consultar menús activos.")
+        if menu_activo is None:
             menu_activo = 1
         return ver_menus(menu_activo=menu_activo, limit=limit, offset=offset)
     except ValidationError as error:

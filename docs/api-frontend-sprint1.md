@@ -7,7 +7,8 @@ Start the API locally and open `/docs` for the interactive specification.
 ## Customer flow
 
 - `GET /menus` and `GET /menus/{menu_id}`: visitors can browse active menus without logging in.
-  The list accepts `limit` and `offset`.
+  The list accepts `limit` and `offset` and defaults to active menus for every role. Staff can
+  request inactive menus explicitly with `menu_activo=0`.
 - `POST /clientes`: register with `nombre`, `apellido`, `email`, `password`, and optional
   `telefono`. Returns 201 and public customer details. The backend requires a password
   between 15 and 128 characters; customers cannot select their role.

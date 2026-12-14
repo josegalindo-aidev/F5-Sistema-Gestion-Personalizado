@@ -1,374 +1,41 @@
-<!-- =======================================================
-     FRONTEND - DISH CONSULTATION INTERFACE
-     =======================================================
-
-     OBJECTIVE:
-
-     Create a graphical user interface that allows users
-     to view the dishes registered in the restaurant.
-
-     This file defines the structure of the web page.
-
-     RESPONSIBILITIES OF EACH FILE:
-
-     index.html:
-         Defines the structure of the web page.
-
-     styles.css:
-         Defines the visual design and appearance.
-
-     app.js:
-         Handles user events, sends HTTP requests
-         to the API and displays the results.
-
-     COMMUNICATION FLOW:
-
-     User
-         ↓
-     HTML / JavaScript
-         ↓ HTTP request
-     API (FastAPI)
-         ↓
-     Backend
-         ↓
-     MySQL database
-
-     IMPORTANT:
-
-     The Frontend must not connect directly to MySQL
-     or execute SQL queries.
-
-     All communication with the Backend must take place
-     through the API endpoints.
-
-     ======================================================= -->
-
-<!DOCTYPE html>
-
+<!doctype html>
 <html lang="es">
-
 <head>
-
-    <!-- ===================================================
-         1. GENERAL PAGE CONFIGURATION
-         =================================================== -->
-
-    <meta charset="UTF-8">
-
-    <!-- Allows the page to adapt to different screen sizes. -->
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Restaurante Autoservicio - Platos</title>
-
-    <!-- Connect the HTML file to the CSS stylesheet. -->
-
-    <link rel="stylesheet" href="/web/styles.css">
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Consulta la información del restaurante y sus menús disponibles.">
+  <title>Restaurante Autoservicio - Inicio</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="stylesheet" href="/web/home.css">
 </head>
-
 <body>
-
-    <!-- ===================================================
-         2. PAGE HEADER
-         ===================================================
-
-         Displays the name of the restaurant and the
-         functionality currently available to the user.
-
-         =================================================== -->
-
-    <header>
-
-        <h1>Restaurante Autoservicio</h1>
-
-        <p>Consulta de platos</p>
-
-    </header>
-
-
-    <main>
-
-        <!-- ===============================================
-             3. SEARCH FILTERS
-             ===============================================
-
-             The values selected by the user will be
-             sent to the API through JavaScript.
-
-             The id attributes allow JavaScript to locate
-             and access these HTML elements from app.js.
-
-             IMPORTANT:
-
-             The parameter values must match the values
-             accepted by the API and the Backend.
-
-             =============================================== -->
-
-        <section class="filtros">
-
-            <h2>Filtros de búsqueda</h2>
-
-            <!-- Filter dishes by category. -->
-
-            <label for="tipo">Tipo de plato:</label>
-
-            <select id="tipo">
-
-                <!-- An empty value means no filter. -->
-
-                <option value="">Todos</option>
-
-                <option value="entrante">Entrante</option>
-
-                <option value="principal">Principal</option>
-
-                <option value="postre">Postre</option>
-
-                <option value="bebida">Bebida</option>
-
-            </select>
-
-
-            <!-- Filter dishes by availability.
-
-                 1 = Available.
-                 0 = Not available.
-                 Empty value = All dishes.
-            -->
-
-            <label for="disponible">Disponibilidad:</label>
-
-            <select id="disponible">
-
-                <option value="">Todos</option>
-
-                <option value="1">Disponible</option>
-
-                <option value="0">No disponible</option>
-
-            </select>
-
-
-            <!-- Maximum number of records per page.
-
-                 This value corresponds to the limit
-                 parameter of the GET /platos endpoint.
-            -->
-
-            <label for="limit">Resultados por página:</label>
-
-            <select id="limit">
-
-                <option value="5">5</option>
-
-                <option value="10" selected>10</option>
-
-            </select>
-
-
-            <!-- Search button.
-
-                 JavaScript will listen for the click event
-                 and send the corresponding HTTP request.
-            -->
-
-            <button id="btn-consultar" type="button">
-
-                Consultar
-
-            </button>
-
-        </section>
-
-
-        <!-- ===============================================
-             4. MESSAGES AND QUERY STATUS
-             ===============================================
-
-             JavaScript will update these elements according
-             to the response received from the API.
-
-             mensaje:
-                 Displays loading, success or error messages.
-
-             total:
-                 Displays the total number of records
-                 matching the search filters.
-
-             =============================================== -->
-
-        <section>
-
-            <p id="mensaje" role="status"></p>
-
-            <p id="total"></p>
-
-        </section>
-
-
-        <!-- ===============================================
-             5. RESULTS TABLE
-             ===============================================
-
-             The table header is static.
-
-             The content of tbody will be generated
-             dynamically by JavaScript.
-
-             Do not write dish records manually in HTML.
-
-             All records must come from the API response.
-
-             EXPECTED DATA FIELDS:
-
-             plato_id
-             nombre_plato
-             tipo
-             precio
-             disponible
-
-             =============================================== -->
-
-        <section class="resultados">
-
-            <h2>Listado de platos</h2>
-
-            <table>
-
-                <thead>
-
-                    <tr>
-
-                        <th>ID</th>
-
-                        <th>Nombre</th>
-
-                        <th>Tipo</th>
-
-                        <th>Precio</th>
-
-                        <th>Disponible</th>
-
-                    </tr>
-
-                </thead>
-
-                <tbody id="tabla-platos">
-
-                    <!-- JavaScript will insert the rows
-                         received from the API here. -->
-
-                </tbody>
-
-            </table>
-
-        </section>
-
-
-        <!-- ===============================================
-             6. PAGINATION CONTROLS
-             ===============================================
-
-             JavaScript will modify the offset parameter
-             to retrieve different pages of results.
-
-             Example:
-
-             Page 1:
-                 limit = 10
-                 offset = 0
-
-             Page 2:
-                 limit = 10
-                 offset = 10
-
-             The buttons are initially disabled.
-
-             JavaScript will enable or disable them
-             depending on the available results.
-
-             =============================================== -->
-
-        <section class="paginacion">
-
-            <button id="btn-anterior" type="button" disabled>
-
-                Anterior
-
-            </button>
-
-            <span id="pagina">Página 1</span>
-
-            <button id="btn-siguiente" type="button" disabled>
-
-                Siguiente
-
-            </button>
-
-        </section>
-
-
-        <!-- ===============================================
-             7. FUTURE FUNCTIONALITIES - TODO
-             ===============================================
-
-             The following functionalities are pending:
-
-             - Menu consultation.
-             - Customer interface.
-             - Employee interface.
-             - Order management.
-             - Payment management.
-             - User login.
-             - Order history.
-             - Daily cash register closing for administrators.
-
-             These functionalities should be implemented
-             gradually as the corresponding API endpoints
-             become available.
-
-             Use the dish consultation interface as
-             a reference when developing new pages.
-
-             =============================================== -->
-
-    </main>
-
-
-    <!-- ===================================================
-         8. PAGE FOOTER
-         =================================================== -->
-
-    <footer>
-
-        <p>Proyecto Equipo 2 - Factoría F5</p>
-
-    </footer>
-
-
-    <!-- ===================================================
-         9. CONNECTION WITH JAVASCRIPT
-         ===================================================
-
-         Load app.js after the HTML elements.
-
-         This allows JavaScript to access the elements
-         that have already been loaded by the browser.
-
-         IMPORTANT:
-
-         HTML only defines the structure.
-
-         JavaScript is responsible for sending HTTP requests
-         and updating the content of the page.
-
-         =================================================== -->
-
-    <script src="/web/app.js"></script>
-
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/web/">Restaurante Autoservicio</a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="/web/" aria-current="page">Inicio</a>
+        <a href="/web/platos.html">Platos</a>
+        <a href="/web/menus.html">Menús</a>
+      </nav>
+    </div>
+  </header>
+  <main class="home-main">
+    <section class="home-intro" aria-labelledby="home-title">
+      <p class="eyebrow">Sistema de consulta</p>
+      <h1 id="home-title">Bienvenido al restaurante</h1>
+      <p>Consulta los platos registrados y descubre los menús activos con sus componentes y precios.</p>
+      <div class="home-actions">
+        <a class="action-card action-primary" href="/web/menus.html">
+          <span class="action-title">Consultar menús</span>
+          <span>Ver menús activos, precios y platos incluidos.</span>
+        </a>
+        <a class="action-card" href="/web/platos.html">
+          <span class="action-title">Consultar platos</span>
+          <span>Ver el catálogo de platos y su disponibilidad.</span>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><p>Proyecto Equipo 2 · Factoría F5</p></footer>
 </body>
-
 </html>

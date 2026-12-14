@@ -37,6 +37,17 @@ def test_cliente_solo_lista_menus_activos(cliente_http, monkeypatch):
     assert cliente_http.get("/menus?menu_activo=0").status_code == 403
 
 
+def test_personal_lista_activos_por_defecto_y_puede_filtrar_inactivos(cliente_http, monkeypatch):
+    app.dependency_overrides[menus.usuario_opcional] = lambda: {"rol": "empleado", "empleado_id": 1}
+    backend = Mock(return_value={"total": 0, "limit": 10, "offset": 0, "datos": []})
+    monkeypatch.setattr(menus, "ver_menus", backend)
+
+    assert cliente_http.get("/menus").status_code == 200
+    backend.assert_called_with(menu_activo=1, limit=10, offset=0)
+    assert cliente_http.get("/menus?menu_activo=0").status_code == 200
+    backend.assert_called_with(menu_activo=0, limit=10, offset=0)
+
+
 def test_cliente_no_consulta_menu_inactivo_por_id(cliente_http, monkeypatch):
     app.dependency_overrides[menus.usuario_opcional] = lambda: {"rol": "cliente", "cliente_id": 1}
     monkeypatch.setattr(menus, "ver_menu", Mock(return_value={"menu_id": 2, "menu_activo": 0}))
