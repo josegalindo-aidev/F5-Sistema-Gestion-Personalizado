@@ -20,7 +20,6 @@ from fastapi import WebSocket
 
 
 class ConnectionManager:
-
     def __init__(self) -> None:
 
         # Conexiones de empleados y administradores.
@@ -50,10 +49,7 @@ class ConnectionManager:
             if cliente_id is None:
                 raise ValueError("Cliente sin identificador.")
 
-
-            self.cliente_connections.setdefault(
-                cliente_id, set()
-            ).add(websocket)
+            self.cliente_connections.setdefault(cliente_id, set()).add(websocket)
 
         else:
             raise ValueError("Rol no válido.")
@@ -66,9 +62,7 @@ class ConnectionManager:
 
         self.personal_connections.discard(websocket)
 
-        for cliente_id, conexiones in list(
-            self.cliente_connections.items()
-        ):
+        for cliente_id, conexiones in list(self.cliente_connections.items()):
             conexiones.discard(websocket)
 
             if not conexiones:
@@ -81,7 +75,6 @@ class ConnectionManager:
     async def broadcast_personal(self, mensaje: dict) -> None:
 
         for websocket in list(self.personal_connections):
-
             try:
                 await websocket.send_json(mensaje)
 
@@ -98,12 +91,9 @@ class ConnectionManager:
         mensaje: dict,
     ) -> None:
 
-        conexiones = self.cliente_connections.get(
-            cliente_id, set()
-        )
+        conexiones = self.cliente_connections.get(cliente_id, set())
 
         for websocket in list(conexiones):
-
             try:
                 await websocket.send_json(mensaje)
 

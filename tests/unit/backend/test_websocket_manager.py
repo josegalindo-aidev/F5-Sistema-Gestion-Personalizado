@@ -1,4 +1,3 @@
-
 # ============================================================
 # TESTS UNITARIOS - WEBSOCKET CONNECTION MANAGER
 # ============================================================
@@ -10,13 +9,13 @@ import pytest
 
 from restaurante.infrastructure.realtime.manager import ConnectionManager
 
-
 pytestmark = pytest.mark.unit
 
 
 # ============================================================
 # 01. FIXTURES Y FUNCIONES AUXILIARES
 # ============================================================
+
 
 @pytest.fixture
 def manager():
@@ -45,14 +44,13 @@ def crear_identidad(rol, cliente_id=None):
 # 02. TESTS DE CONEXIÓN
 # ============================================================
 
+
 @pytest.mark.parametrize("rol", ["empleado", "admin"])
 def test_conectar_personal(manager, rol):
 
     websocket = crear_websocket()
 
-    asyncio.run(
-        manager.connect(websocket, crear_identidad(rol))
-    )
+    asyncio.run(manager.connect(websocket, crear_identidad(rol)))
 
     assert websocket in manager.personal_connections
 
@@ -91,6 +89,7 @@ def test_varias_conexiones_mismo_cliente(manager):
 # ============================================================
 # 03. TESTS DE DESCONEXIÓN
 # ============================================================
+
 
 def test_desconectar_personal(manager):
 
@@ -156,6 +155,7 @@ def test_desconectar_websocket_no_registrado(manager):
 # 04. TESTS DE BROADCAST AL PERSONAL
 # ============================================================
 
+
 def test_broadcast_solo_personal(manager):
 
     empleado = crear_websocket()
@@ -196,9 +196,7 @@ def test_broadcast_solo_personal(manager):
 def test_broadcast_elimina_conexion_fallida(manager):
 
     websocket = crear_websocket()
-    websocket.send_json.side_effect = RuntimeError(
-        "Conexion cerrada"
-    )
+    websocket.send_json.side_effect = RuntimeError("Conexion cerrada")
 
     async def escenario():
 
@@ -207,9 +205,7 @@ def test_broadcast_elimina_conexion_fallida(manager):
             crear_identidad("empleado"),
         )
 
-        await manager.broadcast_personal(
-            {"tipo": "pedido_pagado"}
-        )
+        await manager.broadcast_personal({"tipo": "pedido_pagado"})
 
     asyncio.run(escenario())
 
@@ -219,6 +215,7 @@ def test_broadcast_elimina_conexion_fallida(manager):
 # ============================================================
 # 05. TESTS DE MENSAJES PRIVADOS
 # ============================================================
+
 
 def test_send_cliente_aislamiento(manager):
 
@@ -303,9 +300,7 @@ def test_send_cliente_elimina_conexion_fallida(manager):
 
     websocket = crear_websocket()
 
-    websocket.send_json.side_effect = RuntimeError(
-        "Conexion cerrada"
-    )
+    websocket.send_json.side_effect = RuntimeError("Conexion cerrada")
 
     async def escenario():
 

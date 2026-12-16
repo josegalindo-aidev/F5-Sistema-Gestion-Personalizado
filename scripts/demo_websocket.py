@@ -11,14 +11,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from restaurante.main import create_app
 from restaurante.api.dependencies import require_roles
 from restaurante.infrastructure.realtime.events import (
-    notificar_pedido_pagado,
     notificar_pedido_confirmado,
     notificar_pedido_finalizado,
+    notificar_pedido_pagado,
 )
-
+from restaurante.main import create_app
 
 app = create_app()
 
@@ -28,6 +27,7 @@ router = APIRouter(prefix="/demo/ws", tags=["Demo WebSocket"])
 # ============================================================
 # 01. SIMULAR PAGO
 # ============================================================
+
 
 @router.post("/pago/{pedido_id}")
 async def simular_pago(
@@ -42,6 +42,7 @@ async def simular_pago(
 # ============================================================
 # 02. SIMULAR CONFIRMACIÓN
 # ============================================================
+
 
 @router.post("/confirmar/{pedido_id}/{cliente_id}")
 async def simular_confirmacion(
@@ -60,6 +61,7 @@ async def simular_confirmacion(
 # ============================================================
 # 03. SIMULAR FINALIZACIÓN
 # ============================================================
+
 
 @router.post("/finalizar/{pedido_id}/{cliente_id}")
 async def simular_finalizacion(

@@ -1,4 +1,3 @@
-
 # ============================================================
 # TESTS UNITARIOS - API WEBSOCKET Y SEGURIDAD
 # ============================================================
@@ -8,14 +7,12 @@ import time
 from unittest.mock import Mock
 
 import pytest
-
 from fastapi import FastAPI, HTTPException, WebSocketDisconnect
 from fastapi.testclient import TestClient
 
 from restaurante.api.routes import websocket as ws_module
 from restaurante.core.exceptions import AuthenticationError
 from restaurante.infrastructure.realtime.manager import ConnectionManager
-
 
 pytestmark = pytest.mark.unit
 
@@ -27,6 +24,7 @@ TOKEN_VALIDO = "token-de-prueba"
 # ============================================================
 # 01. FIXTURES
 # ============================================================
+
 
 @pytest.fixture
 def entorno(monkeypatch):
@@ -44,12 +42,14 @@ def entorno(monkeypatch):
 
     autenticacion = Mock(return_value=identidad)
 
-    validacion = Mock(return_value={
-        "sub": "19",
-        "rol": "cliente",
-        "iat": int(time.time()),
-        "exp": int(time.time()) + 3600,
-    })
+    validacion = Mock(
+        return_value={
+            "sub": "19",
+            "rol": "cliente",
+            "iat": int(time.time()),
+            "exp": int(time.time()) + 3600,
+        }
+    )
 
     monkeypatch.setattr(ws_module, "manager", manager)
 
@@ -76,6 +76,7 @@ def entorno(monkeypatch):
 # 02. CONEXIÓN AUTENTICADA
 # ============================================================
 
+
 def test_conexion_valida(entorno):
 
     client, manager, autenticacion, _ = entorno
@@ -84,7 +85,6 @@ def test_conexion_valida(entorno):
         "/ws",
         headers={"origin": ORIGIN_VALIDO},
     ) as websocket:
-
         websocket.send_text(TOKEN_VALIDO)
 
         respuesta = websocket.receive_json()
@@ -104,12 +104,12 @@ def test_conexion_valida(entorno):
 # 03. VALIDACIÓN DEL ORIGIN
 # ============================================================
 
+
 def test_origin_no_permitido(entorno):
 
     client, manager, autenticacion, _ = entorno
 
     with pytest.raises(WebSocketDisconnect):
-
         with client.websocket_connect(
             "/ws",
             headers={"origin": "https://sitio-externo.test"},
@@ -127,7 +127,6 @@ def test_origin_ausente(entorno):
     client, manager, autenticacion, _ = entorno
 
     with pytest.raises(WebSocketDisconnect):
-
         with client.websocket_connect("/ws"):
             pass
 
@@ -140,6 +139,7 @@ def test_origin_ausente(entorno):
 # ============================================================
 # 04. VALIDACIÓN DE LA AUTENTICACIÓN
 # ============================================================
+
 
 def test_token_invalido(entorno):
 
@@ -154,7 +154,6 @@ def test_token_invalido(entorno):
         "/ws",
         headers={"origin": ORIGIN_VALIDO},
     ) as websocket:
-
         websocket.send_text("token-invalido")
 
         with pytest.raises(WebSocketDisconnect) as error:
@@ -169,15 +168,12 @@ def test_token_expirado(entorno):
 
     client, manager, _, validacion = entorno
 
-    validacion.side_effect = AuthenticationError(
-        "El token de acceso ha expirado."
-    )
+    validacion.side_effect = AuthenticationError("El token de acceso ha expirado.")
 
     with client.websocket_connect(
         "/ws",
         headers={"origin": ORIGIN_VALIDO},
     ) as websocket:
-
         websocket.send_text("token-expirado")
 
         with pytest.raises(WebSocketDisconnect) as error:
@@ -191,6 +187,7 @@ def test_token_expirado(entorno):
 # ============================================================
 # 05. EXPIRACIÓN DURANTE LA CONEXIÓN
 # ============================================================
+
 
 def test_expiracion_durante_conexion(entorno):
 
@@ -213,7 +210,6 @@ def test_expiracion_durante_conexion(entorno):
         "/ws",
         headers={"origin": ORIGIN_VALIDO},
     ) as websocket:
-
         websocket.send_text(TOKEN_VALIDO)
 
         respuesta = websocket.receive_json()
@@ -232,6 +228,7 @@ def test_expiracion_durante_conexion(entorno):
 # ============================================================
 # 06. TIMEOUT DE AUTENTICACIÓN
 # ============================================================
+
 
 def test_timeout_autenticacion(entorno, monkeypatch):
 
@@ -256,7 +253,6 @@ def test_timeout_autenticacion(entorno, monkeypatch):
         "/ws",
         headers={"origin": ORIGIN_VALIDO},
     ) as websocket:
-
         # No enviar ningún token.
         with pytest.raises(WebSocketDisconnect) as error:
             websocket.receive_json()
@@ -272,6 +268,7 @@ def test_timeout_autenticacion(entorno, monkeypatch):
 # 07. LIMPIEZA DE CONEXIONES
 # ============================================================
 
+
 def test_limpieza_tras_desconexion(entorno):
 
     client, manager, _, _ = entorno
@@ -280,7 +277,6 @@ def test_limpieza_tras_desconexion(entorno):
         "/ws",
         headers={"origin": ORIGIN_VALIDO},
     ) as websocket:
-
         websocket.send_text(TOKEN_VALIDO)
 
         respuesta = websocket.receive_json()
