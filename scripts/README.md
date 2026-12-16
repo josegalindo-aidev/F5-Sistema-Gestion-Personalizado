@@ -14,7 +14,7 @@ Requiere las dependencias de desarrollo (`pip install -e ".[dev]"`) y, para la i
 | Parámetro | Efecto |
 |---|---|
 | `--bd temporal` | Por defecto. Crea un MySQL 8.4 desechable en Docker, carga `schema.sql` y `seed.sql` y lo elimina al terminar. |
-| `--bd entorno` | Usa la base configurada en `.env`. Necesita los datos de `seed.sql`. |
+| `--bd entorno` | Usa la base configurada en `.env`. Necesita los datos de `seed.sql`. Las pruebas que borran datos se omiten (veredicto `NO CUMPLE`) salvo que definas `PRUEBAS_BD_DESECHABLE=1`. |
 | `--solo unit` / `--solo integration` | Ejecuta una sola suite; el veredicto queda como incompleto. |
 | `--salida CARPETA` | Cambia el destino de los informes (por defecto, `informes/`). |
 

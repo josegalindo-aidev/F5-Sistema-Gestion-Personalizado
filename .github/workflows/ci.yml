@@ -56,6 +56,8 @@ jobs:
       DB_USER: root
       DB_PASSWORD: test-root-password
       DB_NAME: restaurante
+      # La base de este job es efímera: se permiten las pruebas que borran datos.
+      PRUEBAS_BD_DESECHABLE: "1"
 
     steps:
       - uses: actions/checkout@v4
