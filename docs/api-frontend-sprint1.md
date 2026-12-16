@@ -1,55 +1,28 @@
-# API contract for the restaurant frontend — Sprint 1
+# Contrato API consumido por el frontend — estado de `sprint/2`
 
-This document describes the local implementation on `feature/pedidos-pagos`.
-It is a work in progress and is not yet available in `sprint/1`.
-Start the API locally and open `/docs` for the interactive specification.
+El nombre de este archivo conserva la referencia histórica a Sprint 1; su contenido describe el contrato integrado en `sprint/2`. La especificación exacta disponible en ejecución está en `/docs`.
 
-## Customer flow
+## Cliente
 
-- `GET /menus` and `GET /menus/{menu_id}`: visitors can browse active menus without logging in.
-  The list accepts `limit` and `offset` and defaults to active menus for every role. Staff can
-  request inactive menus explicitly with `menu_activo=0`.
-- `POST /clientes`: register with `nombre`, `apellido`, `email`, `password`, and optional
-  `telefono`. Returns 201 and public customer details. The backend requires a password
-  between 15 and 128 characters; customers cannot select their role.
-- `POST /auth/login`: send an `application/x-www-form-urlencoded` form with the customer's
-  email in `username` and their password in `password`. Returns `access_token` and `token_type`.
-- For authenticated routes, send `Authorization: Bearer <access_token>`.
-- `GET /auth/me`: get the current authenticated identity.
-- `POST /pedidos`: create an order for the authenticated customer. Example body:
+- `GET /menus` y `GET /menus/{menu_id}` permiten consultar el catálogo activo sin autenticación. La lista pagina con `limit` y `offset`; el personal autenticado puede solicitar menús inactivos mediante `menu_activo=0`.
+- `POST /clientes` registra una cuenta de cliente. No se debe enviar un rol ni confiar al cliente la determinación de precios o permisos.
+- `POST /auth/login` recibe `application/x-www-form-urlencoded`; `username` contiene el email y `password` la contraseña. Devuelve un JWT.
+- `GET /auth/me` devuelve la identidad asociada a un token válido. Las rutas protegidas reciben `Authorization: Bearer <token>`.
+- `POST /pedidos` crea un pedido para el cliente autenticado. El backend determina cliente e importe.
+- `GET /pedidos`, `GET /pedidos/{pedido_id}` y `DELETE /pedidos/{pedido_id}` permiten consultar y, cuando las reglas lo permiten, cancelar pedidos propios.
+- `POST /pedidos/{pedido_id}/pago` registra un pago simulado (`efectivo` o `tarjeta`); `GET /pedidos/{pedido_id}/pago` consulta el pago.
+- `GET` y `PATCH /clientes/{cliente_id}` permiten al cliente consultar o actualizar su perfil propio; las capacidades administrativas se rigen por el router.
 
-  ```json
-  {"menus": [{"menu_id": 1, "cantidad": 2}]}
-  ```
+## Personal y administración
 
-  The backend determines prices and the order total. Do not send `cliente_id` or `importe`.
-- `GET /pedidos` and `GET /pedidos/{pedido_id}`: list or view the customer's own orders.
-- `DELETE /pedidos/{pedido_id}`: cancel an eligible pending order.
-- `POST /pedidos/{pedido_id}/pago`: register a **simulated** payment for the customer's order.
-  Example body: `{"metodo_pago": "tarjeta"}`. Supported values are `tarjeta` and `efectivo`.
-  This does not process a real payment. The backend determines the amount.
-- `GET /pedidos/{pedido_id}/pago`: view the payment of an accessible order.
-- `GET` and `PATCH /clientes/{cliente_id}`: view and update the customer's own profile.
+- Los routers `/pedidos`, `/platos`, `/menus`, `/clientes`, `/empleados`, `/usuarios`, `/pagos`, `/caja` y `/exportaciones` incluyen operaciones de consulta o gestión con permisos distintos por operación.
+- El personal puede gestionar el flujo de pedidos asignables. La administración de recursos y las exportaciones están restringidas según rol.
+- No deduzcas permisos solo de la navegación web: el backend es la autoridad. Consulta `/docs` y las dependencias de cada ruta antes de integrar una pantalla nueva.
 
-## Staff flow
+## Estados y errores
 
-- `GET /pedidos`: staff can list orders; `estado`, `fecha`, `empleado_id`, `sin_asignar`,
-  `limit` and `offset` are optional filters.
-- `PATCH /pedidos/{pedido_id}/asignacion`: claim an eligible order as the authenticated employee.
-- `PATCH /pedidos/{pedido_id}/estado`: finish an assigned order using `{"estado":"finalizado"}`.
-- Dishes: staff can read `/platos`; creation, partial updates and deletion require admin.
-- Menus: admin can create, update and retire menus. `DELETE /menus/{menu_id}` deactivates the
-  menu instead of deleting it; the menu and its order history remain.
-- Customer, employee, user, role, payment, cash closing and CSV export administration routes
-  require the permissions listed in `/docs` and are generally restricted to admin.
+Las respuestas correctas suelen usar `200` o `201`. Según operación pueden aparecer `400`/`422` por datos inválidos, `401` sin autenticación válida, `403` por permisos, `404` por recurso inexistente, `409` por conflicto de negocio y `500` ante un error interno. No se debe mostrar al usuario SQL, trazas ni detalles internos.
 
-## Status codes
+## Estado de integración
 
-- `200` / `201`: successful read or update / creation.
-- `400` / `422`: business validation / request validation error.
-- `401` / `403`: missing or invalid login / insufficient permission.
-- `404` / `409`: resource not found / conflict with business rules.
-- `500`: internal error; the response does not expose database details.
-
-Payment, some management flows, and their frontend contract still need end-to-end testing and
-team review. Role permissions and the use of `POST /clientes` should be confirmed with the team.
+El frontend estático y los routers de autenticación, menús, pedidos y administración están presentes en `sprint/2`. Esto no significa que cada flujo haya sido validado end-to-end en todos los roles. Para cambios de interfaz, añadir pruebas de ruta/recursos y verificar manualmente los flujos que cambien; no afirmar cobertura funcional que no se haya ejecutado.
