@@ -26,6 +26,12 @@ La suite completa puede intentar conectarse a MySQL en integración. La cobertur
 
 Para obtener un informe conjunto de ambas suites, con veredicto y cobertura, usa `python scripts/informe_pruebas.py` (ver `scripts/README.md`).
 
+## Procesos de negocio contra MySQL
+
+`tests/integration/flows/` recorre por la API, con inicio de sesión real, el ciclo completo de un pedido; las altas, cambios y bajas de clientes, empleados, platos y menús; y el cierre de caja con sus exportaciones.
+
+**Estas pruebas vacían todas las tablas.** Se omiten salvo que `PRUEBAS_BD_DESECHABLE=1` declare que la base configurada se puede destruir. El script de informe (con su MySQL temporal) y la CI ya lo definen. No la definas en `.env` ni la uses con una base cuyos datos quieras conservar.
+
 ## Criterios
 
 - Las unitarias no dependen de la instancia MySQL personal.

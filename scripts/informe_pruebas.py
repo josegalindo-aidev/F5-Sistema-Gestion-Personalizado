@@ -104,6 +104,8 @@ def mysql_temporal():
             "DB_USER": "root",
             "DB_PASSWORD": clave,
             "DB_NAME": "restaurante",
+            # Autoriza las pruebas que borran datos: esta base es desechable.
+            "PRUEBAS_BD_DESECHABLE": "1",
         }
     finally:
         docker("stop", nombre)
