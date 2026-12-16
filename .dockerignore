@@ -1,0 +1,7 @@
+# Solo se envía al build lo que la imagen necesita (nunca .env ni .venv).
+*
+!pyproject.toml
+!README.md
+!src
+**/__pycache__
+**/*.egg-info

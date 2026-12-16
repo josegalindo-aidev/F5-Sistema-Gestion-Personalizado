@@ -1,0 +1,68 @@
+# Entorno local de desarrollo. Guía: docs/docker.md
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: restaurante # nombre fijado en database/schema.sql
+      MYSQL_USER: ${DB_USER:?Define DB_USER en .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./docker/mysql/client.cnf:/etc/mysql/conf.d/client.cnf:ro
+    healthcheck:
+      # Por TCP: solo responde cuando ha terminado la carga inicial.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # Base desechable para las pruebas de integración. Solo arranca si se pide:
+  # docker compose up -d --wait db-test
+  db-test:
+    image: mysql:8.4
+    profiles: ["test"]
+    environment:
+      MYSQL_DATABASE: restaurante
+      # Clave sin valor secreto: solo protege datos de ejemplo, accesibles desde este equipo.
+      MYSQL_ROOT_PASSWORD: solo-para-pruebas
+    ports:
+      - "127.0.0.1:${DB_TEST_PORT:-3307}:3306"
+    # En memoria: los datos desaparecen al parar el contenedor.
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./docker/mysql/client.cnf:/etc/mysql/conf.d/client.cnf:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: restaurante
+      DB_USER: ${DB_USER:?Define DB_USER en .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Define JWT_SECRET_KEY en .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  db_data:
