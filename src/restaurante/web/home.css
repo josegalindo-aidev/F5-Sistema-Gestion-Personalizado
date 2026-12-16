@@ -19,3 +19,18 @@
 .site-footer { padding: 1rem; color: #53616b; text-align: center; }
 .site-footer p { margin: 0; }
 @media (max-width: 600px) { .header-inner { align-items: flex-start; } .main-nav { width: 100%; } .home-main { margin: 12px auto; padding: 14px; } }
+/* Logout button */
+
+.logout-button {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}

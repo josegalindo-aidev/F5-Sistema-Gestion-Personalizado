@@ -7,18 +7,27 @@
   <link rel="stylesheet" href="/web/styles.css">
   <link rel="stylesheet" href="/web/home.css">
   <link rel="stylesheet" href="/web/menus.css">
+  <script src="/web/auth.js" defer></script>
   <script src="/web/menus.js" defer></script>
 </head>
 <body>
   <header class="site-header"><div class="header-inner">
     <a class="brand" href="/web/">Restaurante Autoservicio</a>
     <nav class="main-nav" aria-label="Navegación principal">
-      <a href="/web/">Inicio</a><a href="/web/platos.html">Platos</a>
+      <a href="/web/">Inicio</a>
+      <a href="/web/platos.html" data-roles="empleado admin" hidden>Platos</a>
       <a href="/web/menus.html" aria-current="page">Menús</a>
+      <a href="/web/cierre-caja.html" data-roles="admin" hidden>Cierre de caja</a>
+      <button id="logoutButton" class="logout-button" type="button">
+        Cerrar sesión
+      </button>
     </nav>
   </div></header>
-  <main class="menus-main">
-    <div class="page-heading"><div><p class="eyebrow">Catálogo público</p><h1>Menús activos</h1></div>
+  <p id="auth-status" role="status">
+  Verificando sesión…
+  </p>
+  <main class="menus-main" style="display: none;">
+    <div class="page-heading"><div><p class="eyebrow">Catálogo de menús</p><h1>Menús activos</h1></div>
       <p>Consulta el precio y los platos incluidos en cada menú.</p></div>
     <section class="menu-controls" aria-label="Controles del catálogo">
       <label for="menu-limit">Menús por página</label>

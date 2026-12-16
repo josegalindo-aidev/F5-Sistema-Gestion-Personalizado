@@ -1,0 +1,47 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurante Autoservicio - Cierre de caja</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="stylesheet" href="/web/home.css">
+  <script src="/web/auth.js" defer></script>
+  <script src="/web/cierre-caja.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/web/">Restaurante Autoservicio</a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="/web/">Inicio</a>
+      <a href="/web/platos.html">Platos</a>
+      <a href="/web/menus.html">Menús</a>
+      <a href="/web/cierre-caja.html" aria-current="page">Cierre de caja</a>
+      <button id="logoutButton" class="logout-button" type="button">
+        Cerrar sesión
+      </button>
+    </nav>
+  </div>
+</header>
+
+  <p id="auth-status" role="status">Verificando sesión…</p>
+
+  <main class="home-main" style="display: none;">
+    <section class="home-intro">
+      <p class="eyebrow">Área de administración</p>
+      <h1>Cierre de caja</h1>
+      <p>Consulta de la recaudación diaria y resumen de pagos.</p>
+
+      <!-- TODO: Integrate the cash closing API. -->
+
+      <p>Funcionalidad pendiente de integración.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Proyecto Equipo 2 · Factoría F5</p>
+  </footer>
+</body>
+</html>

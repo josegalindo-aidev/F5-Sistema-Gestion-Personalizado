@@ -1,0 +1,176 @@
+
+/* ============================================================
+   AUTHENTICATION - SHARED STYLES
+   Registration and login pages
+   ============================================================ */
+
+/* 01 - Main container */
+
+.auth-main {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 75vh;
+  padding: 32px 16px;
+  background-color: #f1f3f5;
+}
+
+/* 02 - Authentication card */
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  padding: 32px;
+  background-color: #ffffff;
+  border: 1px solid #dfe3e6;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.auth-card h1 {
+  margin: 0 0 8px;
+  color: #233043;
+  font-size: 28px;
+}
+
+.auth-card > p {
+  margin-bottom: 24px;
+  color: #52606d;
+}
+
+/* 03 - Form layout */
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-card label {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #233043;
+}
+
+/* 04 - Input fields */
+
+.auth-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  font: inherit;
+  color: #233043;
+  background-color: #ffffff;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+}
+
+.auth-card input:focus {
+  outline: 2px solid #52677e;
+  outline-offset: 2px;
+}
+
+.auth-card small {
+  color: #52606d;
+  font-size: 12px;
+}
+
+/* 05 - Submit buttons */
+
+.auth-card button[type="submit"] {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  background-color: #233043;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-card button[type="submit"]:hover {
+  background-color: #35465b;
+}
+
+.auth-card button[type="submit"]:focus-visible {
+  outline: 2px solid #52677e;
+  outline-offset: 3px;
+}
+
+.auth-card button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 06 - Error and success messages */
+
+#registerError,
+#loginError {
+  margin: 0;
+  color: #b42318;
+  font-size: 14px;
+}
+
+#registerSuccess {
+  margin: 0;
+  color: #166534;
+  font-size: 14px;
+}
+
+#registerError:empty,
+#registerSuccess:empty,
+#loginError:empty {
+  display: none;
+}
+
+/* 07 - Navigation between authentication pages */
+
+.auth-card .auth-link {
+  margin: 24px 0 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+.auth-link a {
+  color: #233043;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* 08 - Responsive layout */
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 20px;
+  }
+
+  .auth-card h1 {
+    font-size: 24px;
+  }
+}
+
+#loginSuccess {
+  margin: 0;
+  color: #166534;
+  font-size: 14px;
+}
+
+#loginSuccess:empty {
+  display: none;
+}
+
+/* Authentication header branding */
+
+.site-header .brand {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-header .brand:hover {
+  text-decoration: underline;
+}
