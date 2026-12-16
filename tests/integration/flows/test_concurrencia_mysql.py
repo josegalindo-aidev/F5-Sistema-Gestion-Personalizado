@@ -12,6 +12,8 @@ import pytest
 from tests.integration.flows.conftest import alta_cliente, conectar, consultar
 from tests.integration.flows.helpers import crear_pedido, pagar
 
+from restaurante.database.connection import POOL_SIZE
+
 pytestmark = pytest.mark.integration
 
 ESPERAN_FILA = "SELECT COUNT(DISTINCT REQUESTING_THREAD_ID) FROM performance_schema.data_lock_waits"
@@ -110,3 +112,40 @@ def test_simultaneous_orders_get_consecutive_numbers(client, cliente):
     assert codigos(respuestas) == [201, 201, 201]
     assert sorted(r.json()["num_pedido"] for r in respuestas) == [1, 2, 3]
     assert consultar("SELECT COUNT(*) FROM pedido_menu") == [(3,)]
+
+
+def test_requests_beyond_the_pool_size_wait_for_a_connection(client):
+    esperan_tabla = (
+        "SELECT COUNT(*) FROM information_schema.processlist "
+        "WHERE STATE = 'Waiting for table metadata lock'"
+    )
+    simultaneas = POOL_SIZE + 3
+    conexion = conectar()
+
+    try:
+        cursor = conexion.cursor()
+        cursor.execute("LOCK TABLES menus WRITE, platos WRITE")
+
+        with ThreadPoolExecutor(max_workers=simultaneas) as hilos:
+            futuros = [hilos.submit(client.get, "/menus") for _ in range(simultaneas)]
+
+            try:
+                limite = time.monotonic() + 8
+
+                # Todas las conexiones del pool quedan ocupadas.
+                while consultar(esperan_tabla)[0][0] < POOL_SIZE:
+                    assert time.monotonic() < limite, "El pool no se ha llenado."
+                    time.sleep(0.05)
+
+                # Las peticiones sobrantes deben seguir esperando, no fallar.
+                time.sleep(1)
+                terminadas = sum(futuro.done() for futuro in futuros)
+            finally:
+                cursor.execute("UNLOCK TABLES")
+
+            respuestas = [futuro.result(timeout=30) for futuro in futuros]
+    finally:
+        conexion.close()
+
+    assert terminadas == 0
+    assert codigos(respuestas) == [200] * simultaneas
