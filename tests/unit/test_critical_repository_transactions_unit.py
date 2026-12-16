@@ -1,6 +1,6 @@
 """Pruebas de commit, rollback y limpieza de recursos en transacciones."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
@@ -290,6 +290,74 @@ def test_register_payment_commits_using_order_amount(monkeypatch):
     assert insert_params == (31, Decimal("24.00"), "tarjeta")
     assert connection.commits == 1
     assert connection.rollbacks == 0
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_list_payments_combines_identity_method_dates_and_pagination(monkeypatch):
+    payment = {
+        "pago_id": 41,
+        "pedido_id": 31,
+        "cliente_id": 9,
+        "importe": Decimal("24.00"),
+        "metodo_pago": "tarjeta",
+        "fecha_pago": datetime(2026, 12, 16),
+    }
+    connection = ScriptedConnection([{"total": 1}], all_rows=[payment])
+    install_connection(monkeypatch, pagos_repo, connection)
+
+    result = pagos_repo.ver_pagos(
+        pedido_id=31,
+        cliente_id=9,
+        metodo_pago="tarjeta",
+        fecha_desde="2026-12-01",
+        fecha_hasta="2026-12-31",
+        limit=5,
+        offset=10,
+    )
+
+    expected_filters = (
+        31,
+        9,
+        "tarjeta",
+        date(2026, 12, 1),
+        date(2026, 12, 31),
+    )
+    assert result == {"total": 1, "limit": 5, "offset": 10, "datos": [payment]}
+    assert connection.cursor_instance.statements[0][1] == expected_filters
+    assert connection.cursor_instance.statements[1][1] == (*expected_filters, 5, 10)
+    assert "ORDER BY pg.fecha_pago DESC, pg.pago_id DESC" in (
+        connection.cursor_instance.statements[1][0]
+    )
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_list_payments_without_results_returns_empty_list(monkeypatch):
+    connection = ScriptedConnection([{"total": 0}])
+    install_connection(monkeypatch, pagos_repo, connection)
+
+    result = pagos_repo.ver_pagos()
+
+    assert result == {"total": 0, "limit": 10, "offset": 0, "datos": []}
+    assert connection.cursor_instance.statements[0][1] == ()
+    assert connection.cursor_instance.statements[1][1] == (10, 0)
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_register_payment_already_registered_rolls_back(monkeypatch):
+    order = {
+        "pedido_id": 31,
+        "cliente_id": 9,
+        "empleado_id": None,
+        "importe": Decimal("24.00"),
+        "estado": "pendiente",
+    }
+    connection = ScriptedConnection([order, {"pago_id": 41}])
+    install_connection(monkeypatch, pagos_repo, connection)
+
+    with pytest.raises(ConflictError, match="ya tiene un pago"):
+        pagos_repo.registrar_pago(31, "tarjeta")
+
+    assert connection.commits == 0 and connection.rollbacks == 1
     assert connection.closed and connection.cursor_instance.closed
 
 
