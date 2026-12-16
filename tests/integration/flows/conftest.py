@@ -31,10 +31,10 @@ TABLAS = (
 CLAVE = "clave-de-integracion-segura"
 
 
-def ejecutar_sql(*sentencias):
-    """Ejecuta sentencias con una conexión propia, ajena al pool de la aplicación."""
+def conectar():
+    """Abre una conexión propia, ajena al pool de la aplicación."""
 
-    conexion = mysql.connector.connect(
+    return mysql.connector.connect(
         host=settings.DB_HOST,
         port=settings.DB_PORT,
         user=settings.DB_USER,
@@ -42,6 +42,26 @@ def ejecutar_sql(*sentencias):
         database=settings.DB_NAME,
         charset="utf8mb4",
     )
+
+
+def consultar(sql):
+    """Lee el estado real de la base, sin pasar por la aplicación."""
+
+    conexion = conectar()
+
+    try:
+        cursor = conexion.cursor()
+        cursor.execute(sql)
+
+        return cursor.fetchall()
+    finally:
+        conexion.close()
+
+
+def ejecutar_sql(*sentencias):
+    """Ejecuta y confirma sentencias con una conexión propia."""
+
+    conexion = conectar()
 
     try:
         cursor = conexion.cursor()
