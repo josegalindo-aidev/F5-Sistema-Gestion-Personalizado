@@ -8,6 +8,7 @@ import pytest
 import restaurante.repositories.menus as menus_repo
 import restaurante.repositories.pagos as pagos_repo
 import restaurante.repositories.pedidos as pedidos_repo
+import restaurante.repositories.platos as platos_repo
 from restaurante.core.exceptions import ConflictError, NotFoundError
 
 pytestmark = pytest.mark.unit
@@ -29,6 +30,8 @@ class ScriptedCursor:
             self.lastrowid = 31
         elif "INSERT INTO pagos" in sql:
             self.lastrowid = 41
+        elif "INSERT INTO platos" in sql:
+            self.lastrowid = 51
 
     def executemany(self, sql, params):
         self.statements.append((sql, params))
@@ -338,6 +341,106 @@ def test_delete_menu_referenced_by_order_rolls_back(monkeypatch):
         menus_repo.eliminar_menu(9)
 
     assert not any("DELETE FROM menus" in sql for sql, _ in connection.cursor_instance.statements)
+    assert connection.commits == 0 and connection.rollbacks == 1
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_create_dish_returns_inserted_row_and_commits(monkeypatch):
+    dish = {
+        "plato_id": 51,
+        "nombre_plato": "  Sopa del día  ",
+        "tipo": "entrante",
+        "precio": Decimal("4.25"),
+        "disponible": 1,
+    }
+    connection = ScriptedConnection([dish])
+    install_connection(monkeypatch, platos_repo, connection)
+
+    result = platos_repo.crear_plato("  Sopa del día  ", "entrante", "4.25")
+
+    assert result == dish
+    assert connection.cursor_instance.statements[0][1] == (
+        "Sopa del día",
+        "entrante",
+        Decimal("4.25"),
+        1,
+    )
+    assert connection.commits == 1 and connection.rollbacks == 0
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_deactivate_dish_deactivates_menus_atomically(monkeypatch):
+    dish = {
+        "plato_id": 6,
+        "nombre_plato": "Sopa",
+        "tipo": "entrante",
+        "precio": Decimal("4.25"),
+        "disponible": 0,
+    }
+    current = {**dish, "disponible": 1}
+    connection = ScriptedConnection([current, dish])
+    install_connection(monkeypatch, platos_repo, connection)
+
+    result = platos_repo.actualizar_plato(6, disponible=False)
+
+    assert result == dish
+    assert any("UPDATE menus" in sql for sql, _ in connection.cursor_instance.statements)
+    assert connection.commits == 1 and connection.rollbacks == 0
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_change_dish_category_used_by_menu_rolls_back(monkeypatch):
+    current = {
+        "plato_id": 6,
+        "nombre_plato": "Sopa",
+        "tipo": "entrante",
+        "precio": Decimal("4.25"),
+        "disponible": 1,
+    }
+    connection = ScriptedConnection([current, {"total": 1}])
+    install_connection(monkeypatch, platos_repo, connection)
+
+    with pytest.raises(ConflictError, match="referenciado por un menú"):
+        platos_repo.actualizar_plato(6, tipo="principal")
+
+    assert connection.commits == 0 and connection.rollbacks == 1
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_delete_unreferenced_dish_commits(monkeypatch):
+    dish = {
+        "plato_id": 6,
+        "nombre_plato": "Sopa",
+        "tipo": "entrante",
+        "precio": Decimal("4.25"),
+        "disponible": 1,
+    }
+    connection = ScriptedConnection([dish, {"total": 0}])
+    install_connection(monkeypatch, platos_repo, connection)
+
+    result = platos_repo.eliminar_plato(6)
+
+    assert result == dish
+    assert any("DELETE FROM platos" in sql for sql, _ in connection.cursor_instance.statements)
+    assert connection.commits == 1 and connection.rollbacks == 0
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_delete_dish_referenced_by_menu_rolls_back(monkeypatch):
+    dish = {
+        "plato_id": 6,
+        "nombre_plato": "Sopa",
+        "tipo": "entrante",
+        "precio": Decimal("4.25"),
+        "disponible": 1,
+    }
+    connection = ScriptedConnection([dish, {"total": 1}])
+    install_connection(monkeypatch, platos_repo, connection)
+
+    with pytest.raises(ConflictError, match="referenciado por un menú"):
+        platos_repo.eliminar_plato(6)
+
+    assert not any("DELETE FROM platos" in sql for sql, _ in connection.cursor_instance.statements)
     assert connection.commits == 0 and connection.rollbacks == 1
     assert connection.closed and connection.cursor_instance.closed
 
