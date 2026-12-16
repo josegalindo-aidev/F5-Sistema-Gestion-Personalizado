@@ -14,8 +14,9 @@ pytestmark = pytest.mark.unit
 
 
 class ScriptedCursor:
-    def __init__(self, rows):
+    def __init__(self, rows, all_rows=None):
         self.rows = iter(rows)
+        self.all_rows = [] if all_rows is None else all_rows
         self.statements = []
         self.lastrowid = None
         self.closed = False
@@ -36,15 +37,15 @@ class ScriptedCursor:
         return next(self.rows)
 
     def fetchall(self):
-        return []
+        return self.all_rows
 
     def close(self):
         self.closed = True
 
 
 class ScriptedConnection:
-    def __init__(self, rows):
-        self.cursor_instance = ScriptedCursor(rows)
+    def __init__(self, rows, all_rows=None):
+        self.cursor_instance = ScriptedCursor(rows, all_rows=all_rows)
         self.commits = 0
         self.rollbacks = 0
         self.closed = False
@@ -69,6 +70,37 @@ class ScriptedConnection:
 
 def install_connection(monkeypatch, module, connection):
     monkeypatch.setattr(module, "get_connection", lambda: connection)
+
+
+def menu_row(menu_id=9, name="Menú", active=0):
+    row = {
+        "menu_id": menu_id,
+        "nombre_menu": name,
+        "menu_precio": Decimal("15.50"),
+        "menu_activo": active,
+    }
+    for category, plato_id in zip(
+        ("entrante", "principal", "postre", "bebida"), (1, 2, 3, 4), strict=True
+    ):
+        row[category] = plato_id
+        row[f"{category}_id"] = plato_id
+        row[f"{category}_nombre"] = f"Plato {category}"
+        row[f"{category}_disponible"] = 1
+    return row
+
+
+def menu_component_rows():
+    return [
+        {
+            "plato_id": plato_id,
+            "nombre_plato": f"Plato {category}",
+            "tipo": category,
+            "disponible": 1,
+        }
+        for category, plato_id in zip(
+            ("entrante", "principal", "postre", "bebida"), (1, 2, 3, 4), strict=True
+        )
+    ]
 
 
 def test_create_menu_commits_and_closes_resources(monkeypatch):
@@ -100,6 +132,59 @@ def test_create_menu_missing_component_rolls_back(monkeypatch):
 
     assert connection.commits == 0
     assert connection.rollbacks == 1
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_list_menus_maps_components_and_paginates(monkeypatch):
+    connection = ScriptedConnection([{"total": 1}], all_rows=[menu_row(active=1)])
+    install_connection(monkeypatch, menus_repo, connection)
+
+    result = menus_repo.ver_menus(menu_activo=True, limit=4, offset=8)
+
+    assert result["total"] == 1
+    assert result["limit"] == 4 and result["offset"] == 8
+    assert result["datos"][0]["entrante"] == {
+        "plato_id": 1,
+        "nombre_plato": "Plato entrante",
+        "disponible": 1,
+    }
+    assert result["datos"][0]["bebida"]["nombre_plato"] == "Plato bebida"
+    assert connection.cursor_instance.statements[0][1] == (1,)
+    assert connection.cursor_instance.statements[1][1] == (1, 4, 8)
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_get_menu_maps_all_component_categories(monkeypatch):
+    connection = ScriptedConnection([menu_row(menu_id=12, active=1)])
+    install_connection(monkeypatch, menus_repo, connection)
+
+    result = menus_repo.ver_menu(12)
+
+    assert result["menu_id"] == 12
+    assert result["principal"] == {
+        "plato_id": 2,
+        "nombre_plato": "Plato principal",
+        "disponible": 1,
+    }
+    assert result["postre"]["plato_id"] == 3
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_update_menu_name_commits_with_locked_components(monkeypatch):
+    initial = menu_row()
+    updated = menu_row(name="Menú nuevo")
+    connection = ScriptedConnection([initial, *menu_component_rows(), initial.copy(), updated])
+    install_connection(monkeypatch, menus_repo, connection)
+
+    result = menus_repo.actualizar_menu(9, nombre_menu=" Menú nuevo ")
+
+    assert result["nombre_menu"] == "Menú nuevo"
+    update_sql, update_params = next(
+        item for item in connection.cursor_instance.statements if "UPDATE menus" in item[0]
+    )
+    assert "nombre_menu = %s" in update_sql
+    assert update_params == ("Menú nuevo", 9)
+    assert connection.commits == 1 and connection.rollbacks == 0
     assert connection.closed and connection.cursor_instance.closed
 
 
@@ -224,4 +309,121 @@ def test_register_payment_of_non_pending_order_rolls_back(monkeypatch):
 
     assert connection.commits == 0
     assert connection.rollbacks == 1
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_delete_menu_without_order_references_commits(monkeypatch):
+    original = menu_row(menu_id=9, active=1)
+    components = [
+        {"plato_id": row["plato_id"], "nombre_plato": row["nombre_plato"], "disponible": 1}
+        for row in menu_component_rows()
+    ]
+    connection = ScriptedConnection([original, None, *components])
+    install_connection(monkeypatch, menus_repo, connection)
+
+    result = menus_repo.eliminar_menu(9)
+
+    assert result["menu_id"] == 9
+    assert result["bebida"]["plato_id"] == 4
+    assert any("DELETE FROM menus" in sql for sql, _ in connection.cursor_instance.statements)
+    assert connection.commits == 1 and connection.rollbacks == 0
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_delete_menu_referenced_by_order_rolls_back(monkeypatch):
+    connection = ScriptedConnection([menu_row(), {"pedido_id": 30}])
+    install_connection(monkeypatch, menus_repo, connection)
+
+    with pytest.raises(ConflictError, match="asociado a un pedido"):
+        menus_repo.eliminar_menu(9)
+
+    assert not any("DELETE FROM menus" in sql for sql, _ in connection.cursor_instance.statements)
+    assert connection.commits == 0 and connection.rollbacks == 1
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_claim_paid_order_assigns_employee_and_commits(monkeypatch):
+    order = {
+        "pedido_id": 31,
+        "num_pedido": 3,
+        "cliente_id": 9,
+        "empleado_id": None,
+        "fecha": datetime(2026, 12, 16, 12, 0),
+        "importe": Decimal("24.00"),
+        "estado": "confirmado",
+    }
+    connection = ScriptedConnection(
+        [{"empleado_id": 12}, order.copy(), {"pago_id": 41, "importe": Decimal("24.00")}]
+    )
+    install_connection(monkeypatch, pedidos_repo, connection)
+
+    result = pedidos_repo.reclamar_pedido(31, 12)
+
+    assert result["empleado_id"] == 12
+    assert result["estado"] == "confirmado"
+    assert connection.cursor_instance.statements[-1][1] == (12, 31)
+    assert connection.commits == 1 and connection.rollbacks == 0
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_claim_order_without_matching_payment_rolls_back(monkeypatch):
+    order = {
+        "pedido_id": 31,
+        "num_pedido": 3,
+        "cliente_id": 9,
+        "empleado_id": None,
+        "fecha": datetime(2026, 12, 16, 12, 0),
+        "importe": Decimal("24.00"),
+        "estado": "confirmado",
+    }
+    connection = ScriptedConnection([{"empleado_id": 12}, order, None])
+    install_connection(monkeypatch, pedidos_repo, connection)
+
+    with pytest.raises(ConflictError, match="no tiene un pago"):
+        pedidos_repo.reclamar_pedido(31, 12)
+
+    assert connection.commits == 0 and connection.rollbacks == 1
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_finalize_order_by_assigned_employee_commits(monkeypatch):
+    order = {
+        "pedido_id": 31,
+        "num_pedido": 3,
+        "cliente_id": 9,
+        "empleado_id": 12,
+        "fecha": datetime(2026, 12, 16, 12, 0),
+        "importe": Decimal("24.00"),
+        "estado": "confirmado",
+    }
+    connection = ScriptedConnection(
+        [{"empleado_id": 12}, order, {"pago_id": 41, "importe": Decimal("24.00")}]
+    )
+    install_connection(monkeypatch, pedidos_repo, connection)
+
+    result = pedidos_repo.finalizar_pedido(31, 12)
+
+    assert result["estado"] == "finalizado"
+    assert result["empleado_id"] == 12
+    assert connection.commits == 1 and connection.rollbacks == 0
+    assert connection.closed and connection.cursor_instance.closed
+
+
+def test_finalize_order_rejects_another_employee_and_rolls_back(monkeypatch):
+    order = {
+        "pedido_id": 31,
+        "num_pedido": 3,
+        "cliente_id": 9,
+        "empleado_id": 99,
+        "fecha": datetime(2026, 12, 16, 12, 0),
+        "importe": Decimal("24.00"),
+        "estado": "confirmado",
+    }
+    connection = ScriptedConnection([{"empleado_id": 12}, order])
+    install_connection(monkeypatch, pedidos_repo, connection)
+
+    with pytest.raises(ConflictError, match="asignado a otro empleado"):
+        pedidos_repo.finalizar_pedido(31, 12)
+
+    assert connection.commits == 0 and connection.rollbacks == 1
     assert connection.closed and connection.cursor_instance.closed
