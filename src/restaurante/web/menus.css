@@ -25,3 +25,32 @@
 .menu-pagination { justify-content: center; margin: 2rem 0; }
 .menu-pagination button:disabled { cursor: not-allowed; opacity: .55; }
 @media (max-width: 600px) { .page-heading { display: block; } .menu-component { align-items: start; flex-direction: column; } .menu-component dd { text-align: left; } }
+/* Controles de pedido y pago */
+
+.menu-card .menu-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    align-items: center;
+}
+
+.menu-card .menu-controls input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.menu-card .menu-controls button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    box-sizing: border-box;
+}
+
+.menu-card .menu-controls .menu-status {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+    margin: 0;
+}
