@@ -259,6 +259,35 @@ def test_create_translates_mysql_errors(monkeypatch, errno, expected):
     assert connection.cursor_instance.ran("RELEASE_LOCK")
 
 
+@pytest.mark.parametrize("failing_step", ["RELEASE_LOCK", "close"])
+def test_create_returns_order_when_cleanup_fails_after_commit(monkeypatch, caplog, failing_step):
+    connection = install(
+        monkeypatch,
+        LOCKED,
+        CUSTOMER,
+        menu(),
+        NOW,
+        {"siguiente_numero": 4},
+        {"liberado": 1},
+        fail_on="RELEASE_LOCK" if failing_step == "RELEASE_LOCK" else None,
+        error=mysql_error(2013),
+    )
+    if failing_step == "close":
+
+        def broken_close():
+            raise mysql_error(2013)
+
+        monkeypatch.setattr(connection, "close", broken_close)
+
+    created = pedidos_repo.crear_pedido(9, [{"menu_id": 5, "cantidad": 2}])
+
+    assert created["pedido_id"] == 31
+    assert created["importe"] == Decimal("31.00")
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
+    assert "No se ha podido" in caplog.text
+
+
 # --- Eliminación -------------------------------------------------------------
 
 

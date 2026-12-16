@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 from decimal import Decimal
 
@@ -5,6 +6,24 @@ import mysql.connector
 
 from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
 from restaurante.database.connection import get_connection
+
+logger = logging.getLogger(__name__)
+
+
+def _limpiar_sin_interrumpir(accion, descripcion):
+    """
+    Ejecuta una tarea de limpieza y registra, sin propagar,
+    los errores de MySQL.
+
+    La transacción ya está confirmada o revertida: un fallo
+    posterior no debe cambiar el resultado de la operación.
+    """
+
+    try:
+        accion()
+    except mysql.connector.Error:
+        logger.warning("No se ha podido %s.", descripcion, exc_info=True)
+
 
 # ============================================================
 # MÓDULO 06 — GESTIÓN DE PEDIDOS
@@ -821,26 +840,32 @@ def crear_pedido(cliente_id, menus):
         # GET_LOCK no se libera automáticamente
         # mediante commit() o rollback().
 
+        def liberar_bloqueo():
+            cursor.execute(
+                """
+                SELECT RELEASE_LOCK(%s) AS liberado
+                """,
+                (nombre_bloqueo,),
+            )
+
+            cursor.fetchone()
+
+        # Un error aquí no debe ocultar un pedido ya creado:
+        # el cliente podría repetirlo y duplicarlo.
+
         try:
             if bloqueo_obtenido and cursor is not None:
-                cursor.execute(
-                    """
-                    SELECT RELEASE_LOCK(%s) AS liberado
-                    """,
-                    (nombre_bloqueo,),
-                )
-
-                cursor.fetchone()
+                _limpiar_sin_interrumpir(liberar_bloqueo, "liberar el bloqueo de pedidos")
 
         finally:
             # 25. Liberar los recursos utilizados.
 
             try:
                 if cursor is not None:
-                    cursor.close()
+                    _limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
             finally:
                 if conexion is not None:
-                    conexion.close()
+                    _limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
