@@ -1,4 +1,32 @@
-(() => {
+(async () => {
+
+  // Validate the session before initializing the menu catalog.
+
+  const authStatus = document.querySelector("#auth-status");
+
+  try {
+
+    const user = await requireAuth([
+      "cliente",
+      "empleado",
+      "admin"
+    ]);
+
+    if (!user) return;
+
+    applyRoleVisibility(user);
+
+    document.querySelector(".menus-main").style.display = "";
+    authStatus.hidden = true;
+
+  } catch (error) {
+
+    authStatus.textContent =
+      "No se ha podido verificar la sesión. Recarga la página.";
+
+    return;
+  }
+
   const el = {
     cards: document.querySelector("#menu-cards"),
     status: document.querySelector("#menu-status"),
@@ -67,8 +95,17 @@
     for (const control of [el.limit, el.reload, el.previous, el.next]) control.disabled = true;
     try {
       const response = await fetch("/menus?" + params.toString(), {
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${getAccessToken()}`,
+        },
       });
+
+      if (response.status === 401) {
+        clearSession();
+        window.location.replace("/web/login.html");
+        return;
+      }
       if (!response.ok) throw new Error("Respuesta HTTP no válida");
       const payload = await response.json();
       if (!Array.isArray(payload?.datos) || !Number.isInteger(payload?.total)) {
