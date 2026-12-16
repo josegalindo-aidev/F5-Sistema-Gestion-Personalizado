@@ -4,6 +4,7 @@ from decimal import Decimal
 import mysql.connector
 
 from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.cleanup import limpiar_sin_interrumpir
 from restaurante.database.connection import get_connection
 
 # ============================================================
@@ -821,26 +822,32 @@ def crear_pedido(cliente_id, menus):
         # GET_LOCK no se libera automáticamente
         # mediante commit() o rollback().
 
+        def liberar_bloqueo():
+            cursor.execute(
+                """
+                SELECT RELEASE_LOCK(%s) AS liberado
+                """,
+                (nombre_bloqueo,),
+            )
+
+            cursor.fetchone()
+
+        # Un error aquí no debe ocultar un pedido ya creado:
+        # el cliente podría repetirlo y duplicarlo.
+
         try:
             if bloqueo_obtenido and cursor is not None:
-                cursor.execute(
-                    """
-                    SELECT RELEASE_LOCK(%s) AS liberado
-                    """,
-                    (nombre_bloqueo,),
-                )
-
-                cursor.fetchone()
+                limpiar_sin_interrumpir(liberar_bloqueo, "liberar el bloqueo de pedidos")
 
         finally:
             # 25. Liberar los recursos utilizados.
 
             try:
                 if cursor is not None:
-                    cursor.close()
+                    limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
             finally:
                 if conexion is not None:
-                    conexion.close()
+                    limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
@@ -1065,10 +1072,10 @@ def eliminar_pedido(pedido_id):
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
@@ -1290,10 +1297,10 @@ def reclamar_pedido(pedido_id, empleado_id):
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
@@ -1523,7 +1530,7 @@ def finalizar_pedido(pedido_id, empleado_id):
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")

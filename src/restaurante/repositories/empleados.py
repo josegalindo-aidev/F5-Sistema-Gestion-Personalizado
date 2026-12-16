@@ -4,6 +4,7 @@ import mysql.connector
 
 from restaurante.core.authentication import hash_password
 from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.cleanup import limpiar_sin_interrumpir
 from restaurante.database.connection import get_connection
 
 # ============================================================
@@ -581,10 +582,10 @@ def registrar_empleado(nombre, apellido, email, password, telefono=None, rol="em
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
@@ -848,10 +849,10 @@ def actualizar_empleado(empleado_id, nombre=None, apellido=None, telefono=None, 
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
@@ -1105,7 +1106,7 @@ def eliminar_empleado(empleado_id):
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
