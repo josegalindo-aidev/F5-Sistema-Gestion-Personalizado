@@ -364,9 +364,7 @@ def test_delete_employee_preserves_last_admin(monkeypatch):
         "email": "admin@example.com",
         "rol": "admin",
     }
-    cursor = FakeCursor(
-        one_rows=[{"rol_id": 3}, employee, None, None]
-    )
+    cursor = FakeCursor(one_rows=[{"rol_id": 3}, employee, None, None])
     connection = install_db(monkeypatch, empleados_repo, cursor)
 
     with pytest.raises(ConflictError, match="último administrador"):

@@ -48,11 +48,11 @@ from restaurante.api.routes.caja import router as caja_router
 from restaurante.api.routes.clientes import router as clientes_router
 from restaurante.api.routes.empleados import router as empleados_router
 from restaurante.api.routes.exportaciones import router as exportaciones_router
-from restaurante.api.routes.usuarios import router as usuarios_router
 from restaurante.api.routes.menus import router as menus_router
 from restaurante.api.routes.pagos import router as pagos_router
 from restaurante.api.routes.pedidos import router as pedidos_router
 from restaurante.api.routes.platos import router as platos_router
+from restaurante.api.routes.usuarios import router as usuarios_router
 from restaurante.api.routes.websocket import router as websocket_router
 
 # ============================================================

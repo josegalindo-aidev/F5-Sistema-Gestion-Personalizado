@@ -173,8 +173,10 @@ def test_token_round_trip(monkeypatch):
     assert claims["rol"] == "admin"
 
 
-@pytest.mark.parametrize("identity", [None, {}, {"usuario_id": 0, "rol": "admin"},
-                                         {"usuario_id": 1, "rol": "desconocido"}])
+@pytest.mark.parametrize(
+    "identity",
+    [None, {}, {"usuario_id": 0, "rol": "admin"}, {"usuario_id": 1, "rol": "desconocido"}],
+)
 def test_token_generation_rejects_invalid_identity(identity):
     with pytest.raises(ValidationError):
         authentication.generar_token_acceso(identity)
@@ -184,8 +186,12 @@ def test_token_validation_rejects_wrong_signature(monkeypatch):
     monkeypatch.setattr(authentication.settings, "JWT_SECRET_KEY", SECRET)
     monkeypatch.setattr(authentication.settings, "JWT_ALGORITHM", "HS256")
     token = jwt.encode(
-        {"sub": "1", "rol": "cliente", "iat": datetime.now(UTC),
-         "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        {
+            "sub": "1",
+            "rol": "cliente",
+            "iat": datetime.now(UTC),
+            "exp": datetime.now(UTC) + timedelta(minutes=5),
+        },
         "una-clave-distinta-y-suficientemente-larga-para-jwt",
         algorithm="HS256",
     )
@@ -199,6 +205,7 @@ def test_get_current_user_rechaza_token_sin_identidad(monkeypatch):
         "validar_token_acceso",
         lambda _: {"sub": "3", "rol": "admin"},
     )
+
     def usuario_no_encontrado(_):
         raise NotFoundError("Usuario no encontrado")
 

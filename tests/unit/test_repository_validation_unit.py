@@ -32,8 +32,13 @@ def test_menu_detail_rejects_invalid_id_before_connecting(monkeypatch):
 
 @pytest.mark.parametrize(
     "selection",
-    [[], {}, [{"menu_id": 1}], [{"menu_id": 1, "cantidad": 0}],
-     [{"menu_id": 1, "cantidad": 1, "precio": 5}]],
+    [
+        [],
+        {},
+        [{"menu_id": 1}],
+        [{"menu_id": 1, "cantidad": 0}],
+        [{"menu_id": 1, "cantidad": 1, "precio": 5}],
+    ],
 )
 def test_order_creation_rejects_invalid_menu_selection(monkeypatch, selection):
     monkeypatch.setattr(pedidos_repo, "get_connection", fail_if_db_is_used)

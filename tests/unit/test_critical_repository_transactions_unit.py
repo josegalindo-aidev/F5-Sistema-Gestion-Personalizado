@@ -325,8 +325,9 @@ def test_list_payments_combines_identity_method_dates_and_pagination(monkeypatch
     assert result == {"total": 1, "limit": 5, "offset": 10, "datos": [payment]}
     assert connection.cursor_instance.statements[0][1] == expected_filters
     assert connection.cursor_instance.statements[1][1] == (*expected_filters, 5, 10)
-    assert "ORDER BY pg.fecha_pago DESC, pg.pago_id DESC" in (
-        connection.cursor_instance.statements[1][0]
+    assert (
+        "ORDER BY pg.fecha_pago DESC, pg.pago_id DESC"
+        in (connection.cursor_instance.statements[1][0])
     )
     assert connection.closed and connection.cursor_instance.closed
 
