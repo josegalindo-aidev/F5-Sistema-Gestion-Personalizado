@@ -52,7 +52,7 @@ from restaurante.api.routes.menus import router as menus_router
 from restaurante.api.routes.pagos import router as pagos_router
 from restaurante.api.routes.pedidos import router as pedidos_router
 from restaurante.api.routes.platos import router as platos_router
-from restaurante.api.routes.usuarios import router as usuarios_router
+from restaurante.api.routes.websocket import router as websocket_router
 
 # ============================================================
 # 2. CREAR Y CONFIGURAR LA APLICACIÓN
@@ -101,12 +101,7 @@ def create_app() -> FastAPI:
     app.include_router(platos_router)
     app.include_router(menus_router)
     app.include_router(clientes_router)
-    app.include_router(empleados_router)
-    app.include_router(pedidos_router)
-    app.include_router(usuarios_router)
-    app.include_router(caja_router)
-    app.include_router(pagos_router)
-    app.include_router(exportaciones_router)
+    app.include_router(websocket_router)
     # --------------------------------------------------------
     # FRONTEND - STATIC FILES CONFIGURATION
     # --------------------------------------------------------
