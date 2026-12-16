@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 import mysql.connector
 
 from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.cleanup import limpiar_sin_interrumpir
 from restaurante.database.connection import get_connection
 
 # ============================================================
@@ -377,10 +378,10 @@ def crear_plato(nombre_plato, tipo, precio, disponible=1):
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
@@ -634,10 +635,10 @@ def actualizar_plato(plato_id, nombre_plato=None, tipo=None, precio=None, dispon
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
 
 
 # ------------------------------------------------------------
@@ -786,7 +787,7 @@ def eliminar_plato(plato_id):
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
