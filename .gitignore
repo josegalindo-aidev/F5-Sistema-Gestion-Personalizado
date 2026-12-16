@@ -144,3 +144,6 @@ data/
 
 # Logs de operación del taxímetro (datos locales)
 logs/
+
+# Informes generados por scripts/informe_pruebas.py
+informes/

@@ -22,7 +22,9 @@ ruff check .
 ruff format --check .
 ```
 
-La suite completa puede intentar conectarse a MySQL en integración. La cobertura se informa, pero `fail_under = 0` no exige aún un mínimo. No publiques números de tests/cobertura en documentación permanente sin indicar commit y comando ejecutado. Los tests JavaScript requieren su propio runner; no se ejecutan con pytest.
+La suite completa puede intentar conectarse a MySQL en integración. La cobertura combinada de líneas y ramas debe ser al menos del 90 % (`fail_under` en `pyproject.toml`); el comando con `--cov` falla por debajo, también si se ejecuta solo una parte de las pruebas. No publiques números de tests/cobertura en documentación permanente sin indicar commit y comando ejecutado. Los tests JavaScript requieren su propio runner; no se ejecutan con pytest.
+
+Para obtener un informe conjunto de ambas suites, con veredicto y cobertura, usa `python scripts/informe_pruebas.py` (ver `scripts/README.md`).
 
 ## Criterios
 
