@@ -1,5 +1,7 @@
 # Guía de frontend: inicio, navegación y consulta de menús
 
+> **Registro histórico de Sprint 1.** Esta guía conserva las decisiones y criterios acordados para el inicio y la consulta pública de menús. El proyecto ya avanzó a `sprint/2`, incorporó autenticación y otros módulos; esta guía no describe por sí sola el estado actual. Para arquitectura y contrato vigente consulta [`architecture.md`](../architecture.md), [`api.md`](../api.md) y [`authentication-frontend.md`](../authentication-frontend.md). No uses las instrucciones de rama/PR de Sprint 1 como flujo actual.
+
 **Destino previsto:** implementar en la rama de trabajo del sprint basada en `sprint/1` y después integrar mediante una PR dirigida a `sprint/1`.
 
 **Objetivo:** documentar la experiencia aprobada, los límites técnicos y los criterios de aceptación de esta entrega. Esta guía toma ideas útiles de `feature/docker-compose`, pero define la solución para la estructura y los contratos de `sprint/1`.

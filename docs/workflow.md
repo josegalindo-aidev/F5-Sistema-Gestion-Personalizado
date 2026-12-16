@@ -2,25 +2,25 @@
 
 ## Ramas
 
-- `main`: version estable e integrada.
-- `sprint/1`: integracion temporal del sprint; recibe las PR funcionales del sprint.
-- `feature/<issue>-<descripcion>`, `fix/<issue>-<descripcion>` y `docs/<issue>-<descripcion>`: ramas cortas creadas desde `sprint/1` durante ese sprint.
+- `main`: versión estable publicada/integrada.
+- `sprint/<n>`: rama de integración y validación del sprint; ahora la iteración activa es `sprint/2`.
+- `feature/<issue>-<descripcion>`, `fix/<issue>-<descripcion>`, `docs/<issue>-<descripcion>`: ramas cortas creadas desde la rama sprint en la que se integrará el trabajo.
 
-## Flujo del sprint
+## Flujo de una historia
 
-1. Abrir la rama `sprint/1` desde el `main` estable al inicio del sprint.
-2. Crear cada rama de trabajo desde `sprint/1` y mantener su PR acotada a una historia.
-3. Abrir las PR funcionales con base `sprint/1`; exigir CI verde y revision de otra persona.
-4. Probar `sprint/1` como iteracion completa con la base local y los pasos de `docs/database.md`.
-5. Corregir defectos en ramas nuevas dirigidas a `sprint/1`.
-6. Cuando el sprint este validado, abrir una PR de `sprint/1` hacia `main`, revisar el resumen completo y fusionar.
+1. Actualiza referencias con `git fetch origin` y parte de la rama sprint objetivo, comprobando que está al día.
+2. Crea una rama de trabajo desde esa base y mantén el cambio enfocado.
+3. Ejecuta las pruebas y Ruff apropiados; revisa `git diff` y `git status` para no incluir archivos ajenos ni secretos.
+4. Publica la rama y abre PR con base en la rama sprint correspondiente. Incluye objetivo, issue, instrucciones de prueba y resultados.
+5. Espera CI verde, revisión aprobada y conversaciones resueltas antes de integrar.
+6. Valida la rama sprint como iteración completa; después, el equipo abre y revisa una PR de esa rama hacia `main`.
 
-No reutilizar la rama de una persona para varios cambios sin relacion. Actualizarla con la rama base elegida antes de pedir revision. No integrar una PR con fallos de CI o conversaciones de revision pendientes.
+No sincronices ramas con merge/rebase a ciegas: confirma primero la rama actual y conserva los cambios locales no relacionados. No mezcles `sprint/0`, `sprint/1` y `sprint/2` salvo que el equipo acuerde explícitamente esa integración.
 
-## Pull requests
+## Revisión de PR
 
-Cada PR describe el objetivo, enlaza la issue, enumera como probar el cambio y declara resultados de pytest y Ruff. Revisar tambien cambios de esquema, variables nuevas, compatibilidad con `.env.example` y documentacion. Nunca incluir `.env` ni datos personales de una instancia local.
+Comprueba también cambios en DDL/seed, variables de entorno, permisos, contrato API, documentación y pruebas. Nunca incluyas `.env` ni datos personales de una instancia local.
 
 ## Commits
 
-Usar mensajes cortos tipo Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `refactor:` o `chore:`.
+Usa mensajes breves y descriptivos, por ejemplo `feat:`, `fix:`, `test:`, `docs:`, `refactor:` o `chore:`. Revisa el contenido staged antes de confirmar: `git diff --cached`.
