@@ -39,18 +39,18 @@ docker compose up -d --wait db-test
 ```
 
 ```bash
-DB_HOST=127.0.0.1 DB_PORT=3307 DB_USER=root DB_PASSWORD=solo-para-pruebas DB_NAME=restaurante PRUEBAS_BD_DESECHABLE=1 .venv/bin/python scripts/informe_pruebas.py --bd entorno
+(set -a; . ./.env.pruebas; .venv/bin/python scripts/informe_pruebas.py --bd entorno)
 ```
 
-Las variables solo valen para ese comando. No las guardes en `.env` ni cambies el puerto
-por el de la base de desarrollo. Al terminar, elimina la base de pruebas:
+La conexión está en `.env.pruebas`; los paréntesis hacen que solo valga para ese comando.
+No copies esas variables a `.env` ni cambies el puerto por el de la base de desarrollo. Al terminar, elimina la base de pruebas:
 
 ```bash
 docker compose rm -sfv db-test
 ```
 
 Si el puerto 3307 está ocupado, define `DB_TEST_PORT` en `.env` y usa ese valor en `DB_PORT`
-dentro del comando anterior. `scripts/informe_pruebas.py` sin `--bd` crea su propia base
+de `.env.pruebas`. `scripts/informe_pruebas.py` sin `--bd` crea su propia base
 temporal y no necesita Compose.
 
 Si ejecutas `pytest -m integration` contra la base de desarrollo, las pruebas que borran
