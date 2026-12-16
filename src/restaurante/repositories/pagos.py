@@ -3,6 +3,7 @@ from datetime import date
 import mysql.connector
 
 from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.database.cleanup import limpiar_sin_interrumpir
 from restaurante.database.connection import get_connection
 
 # ============================================================
@@ -608,7 +609,7 @@ def registrar_pago(pedido_id, metodo_pago):
 
         try:
             if cursor is not None:
-                cursor.close()
+                limpiar_sin_interrumpir(cursor.close, "cerrar el cursor")
         finally:
             if conexion is not None:
-                conexion.close()
+                limpiar_sin_interrumpir(conexion.close, "cerrar la conexión")
