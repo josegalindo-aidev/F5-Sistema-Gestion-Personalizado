@@ -1,4 +1,3 @@
-
 # ============================================================
 # TESTS UNITARIOS - EVENTOS WEBSOCKET
 # ============================================================
@@ -10,13 +9,13 @@ import pytest
 
 from restaurante.infrastructure.realtime import events
 
-
 pytestmark = pytest.mark.unit
 
 
 # ============================================================
 # 01. PEDIDO PAGADO
 # ============================================================
+
 
 def test_notificar_pedido_pagado(monkeypatch):
 
@@ -35,14 +34,14 @@ def test_notificar_pedido_pagado(monkeypatch):
         envio_cliente,
     )
 
-    asyncio.run(
-        events.notificar_pedido_pagado(27)
-    )
+    asyncio.run(events.notificar_pedido_pagado(27))
 
-    broadcast.assert_awaited_once_with({
-        "tipo": "pedido_pagado",
-        "pedido_id": 27,
-    })
+    broadcast.assert_awaited_once_with(
+        {
+            "tipo": "pedido_pagado",
+            "pedido_id": 27,
+        }
+    )
 
     envio_cliente.assert_not_awaited()
 
@@ -50,6 +49,7 @@ def test_notificar_pedido_pagado(monkeypatch):
 # ============================================================
 # 02. PEDIDO CONFIRMADO
 # ============================================================
+
 
 def test_notificar_pedido_confirmado(monkeypatch):
 
@@ -68,9 +68,7 @@ def test_notificar_pedido_confirmado(monkeypatch):
         broadcast,
     )
 
-    asyncio.run(
-        events.notificar_pedido_confirmado(27, 10)
-    )
+    asyncio.run(events.notificar_pedido_confirmado(27, 10))
 
     envio_cliente.assert_awaited_once_with(
         10,
@@ -87,6 +85,7 @@ def test_notificar_pedido_confirmado(monkeypatch):
 # ============================================================
 # 03. PEDIDO FINALIZADO
 # ============================================================
+
 
 def test_notificar_pedido_finalizado(monkeypatch):
 
@@ -105,9 +104,7 @@ def test_notificar_pedido_finalizado(monkeypatch):
         broadcast,
     )
 
-    asyncio.run(
-        events.notificar_pedido_finalizado(27, 10)
-    )
+    asyncio.run(events.notificar_pedido_finalizado(27, 10))
 
     envio_cliente.assert_awaited_once_with(
         10,

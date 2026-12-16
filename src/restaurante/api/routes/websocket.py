@@ -1,4 +1,3 @@
-﻿
 # ============================================================
 # WEBSOCKET - ENDPOINT DE COMUNICACI脫N EN TIEMPO REAL
 # ============================================================
@@ -23,7 +22,6 @@ from restaurante.core.authentication import validar_token_acceso
 from restaurante.core.exceptions import AuthenticationError
 from restaurante.infrastructure.realtime.manager import manager
 
-
 router = APIRouter()
 # Or铆genes autorizados durante el desarrollo local.
 ALLOWED_ORIGINS = {
@@ -45,7 +43,6 @@ async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
 
     try:
-
         # ====================================================
         # 01. RECIBIR TOKEN DE AUTENTICACI脫N
         # ====================================================
@@ -78,18 +75,19 @@ async def websocket_endpoint(websocket: WebSocket):
 
         await manager.connect(websocket, identidad)
 
-        await websocket.send_json({
-            "tipo": "conexion_exitosa",
-            "usuario_id": identidad["usuario_id"],
-            "rol": identidad["rol"],
-        })
+        await websocket.send_json(
+            {
+                "tipo": "conexion_exitosa",
+                "usuario_id": identidad["usuario_id"],
+                "rol": identidad["rol"],
+            }
+        )
 
         # ====================================================
         # 04. MANTENER CONEXI脫N HASTA LA EXPIRACI脫N
         # ====================================================
 
         while True:
-
             tiempo_restante = expiracion - time.time()
 
             if tiempo_restante <= 0:
@@ -105,7 +103,7 @@ async def websocket_endpoint(websocket: WebSocket):
     # 05. CONTROL DE EXCEPCIONES
     # ========================================================
 
-    except asyncio.TimeoutError:
+    except TimeoutError:
         manager.disconnect(websocket)
         await websocket.close(code=1008)
 

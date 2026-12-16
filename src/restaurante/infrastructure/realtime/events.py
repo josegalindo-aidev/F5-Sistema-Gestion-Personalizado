@@ -20,10 +20,10 @@
 
 from restaurante.infrastructure.realtime.manager import manager
 
-
 # ============================================================
 # 01. PEDIDO PAGADO
 # ============================================================
+
 
 async def notificar_pedido_pagado(
     pedido_id: int,
@@ -40,6 +40,7 @@ async def notificar_pedido_pagado(
 # ============================================================
 # 02. PEDIDO CONFIRMADO
 # ============================================================
+
 
 async def notificar_pedido_confirmado(
     pedido_id: int,
@@ -58,6 +59,7 @@ async def notificar_pedido_confirmado(
 # ============================================================
 # 03. PEDIDO FINALIZADO
 # ============================================================
+
 
 async def notificar_pedido_finalizado(
     pedido_id: int,
