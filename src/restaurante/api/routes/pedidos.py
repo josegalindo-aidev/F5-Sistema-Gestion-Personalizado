@@ -1,12 +1,23 @@
 """Endpoints para la gestión de pedidos del restaurante."""
 
+import logging
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from restaurante.api.dependencies import require_roles
-from restaurante.core.exceptions import ConflictError, DatabaseError, NotFoundError, ValidationError
+from restaurante.core.exceptions import (
+    ConflictError,
+    DatabaseError,
+    NotFoundError,
+    ValidationError,
+)
+from restaurante.infrastructure.realtime.events import (
+    notificar_pedido_confirmado,
+    notificar_pedido_finalizado,
+    notificar_pedido_pagado,
+)
 from restaurante.repositories import (
     crear_pedido,
     eliminar_pedido,
@@ -20,36 +31,95 @@ from restaurante.repositories import (
 
 router = APIRouter(prefix="/pedidos", tags=["Pedidos"])
 
+logger = logging.getLogger(__name__)
+
+
+# ============================================================
+# NOTIFICACIONES EN TIEMPO REAL
+# ============================================================
+
+
+async def notificar_pago_seguro(pedido_id: int) -> None:
+    """Notifica un pago sin comprometer el resultado de la operación."""
+    try:
+        await notificar_pedido_pagado(pedido_id)
+    except Exception:
+        logger.exception(
+            "Error al notificar el pago del pedido %s",
+            pedido_id,
+        )
+
+
+async def notificar_estado_seguro(
+    pedido_id: int,
+    resultado: dict,
+    estado: str,
+) -> None:
+    """Notifica al cliente sin comprometer la operación de negocio."""
+    try:
+        cliente_id = resultado["cliente_id"]
+
+        if estado == "confirmado":
+            await notificar_pedido_confirmado(
+                pedido_id,
+                cliente_id,
+            )
+        elif estado == "finalizado":
+            await notificar_pedido_finalizado(
+                pedido_id,
+                cliente_id,
+            )
+
+    except Exception:
+        logger.exception(
+            "Error al notificar el pedido %s",
+            pedido_id,
+        )
+
+
+# ============================================================
+# MODELOS DE DATOS
+# ============================================================
+
 
 class MenuPedido(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
     menu_id: StrictInt
     cantidad: StrictInt
 
 
 class PedidoCrear(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
     menus: list[MenuPedido] = Field(min_length=1)
 
 
 class PagoCrear(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
     metodo_pago: str
 
 
 class EstadoPedido(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
     estado: Literal["finalizado"]
+
+
+# ============================================================
+# CONTROL DE ACCESO
+# ============================================================
 
 
 def comprobar_acceso_pedido(usuario: dict, pedido: dict) -> None:
     """Restringe a los clientes el acceso a sus propios pedidos."""
     if usuario["rol"] == "cliente" and pedido["cliente_id"] != usuario["cliente_id"]:
-        raise HTTPException(status_code=403, detail="No tienes acceso a este pedido.")
+        raise HTTPException(
+            status_code=403,
+            detail="No tienes acceso a este pedido.",
+        )
+
+
+# ============================================================
+# CONSULTAR PEDIDOS
+# ============================================================
 
 
 @router.get(
@@ -74,8 +144,13 @@ def listar_pedidos(
     """Lista los pedidos propios de un cliente o los pedidos disponibles para el personal."""
     try:
         if usuario["rol"] == "cliente" and (empleado_id is not None or sin_asignar):
-            raise HTTPException(status_code=403, detail="Filtro reservado al personal.")
+            raise HTTPException(
+                status_code=403,
+                detail="Filtro reservado al personal.",
+            )
+
         cliente_id = usuario["cliente_id"] if usuario["rol"] == "cliente" else None
+
         return ver_pedidos(
             cliente_id=cliente_id,
             empleado_id=empleado_id,
@@ -85,10 +160,14 @@ def listar_pedidos(
             limit=limit,
             offset=offset,
         )
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error
 
 
 @router.get(
@@ -111,12 +190,21 @@ def obtener_pedido(
         pedido = ver_pedido(pedido_id)
         comprobar_acceso_pedido(usuario, pedido)
         return pedido
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except NotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error
+
+
+# ============================================================
+# CREAR PEDIDO
+# ============================================================
 
 
 @router.post(
@@ -142,6 +230,7 @@ def crear_nuevo_pedido(
             cliente_id=usuario["cliente_id"],
             menus=[menu.model_dump() for menu in pedido.menus],
         )
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except NotFoundError as error:
@@ -149,7 +238,15 @@ def crear_nuevo_pedido(
     except ConflictError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error
+
+
+# ============================================================
+# REGISTRAR PAGO Y NOTIFICAR AL PERSONAL
+# ============================================================
 
 
 @router.post(
@@ -169,12 +266,27 @@ def pagar_pedido(
     pedido_id: int,
     pago: PagoCrear,
     usuario: Annotated[dict, Depends(require_roles("cliente"))],
+    background_tasks: BackgroundTasks,
 ):
     """Registra un pago simulado para un pedido del cliente autenticado."""
     try:
         pedido = ver_pedido(pedido_id)
         comprobar_acceso_pedido(usuario, pedido)
-        return registrar_pago(pedido_id=pedido_id, metodo_pago=pago.metodo_pago)
+
+        # Registrar el pago mediante la lógica de negocio.
+        resultado = registrar_pago(
+            pedido_id=pedido_id,
+            metodo_pago=pago.metodo_pago,
+        )
+
+        # Notificar al personal después de completar correctamente el pago.
+        background_tasks.add_task(
+            notificar_pago_seguro,
+            pedido_id,
+        )
+
+        return resultado
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except NotFoundError as error:
@@ -182,7 +294,15 @@ def pagar_pedido(
     except ConflictError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error
+
+
+# ============================================================
+# CONSULTAR PAGO
+# ============================================================
 
 
 @router.get(
@@ -204,19 +324,41 @@ def obtener_pago_pedido(
     try:
         pedido = ver_pedido(pedido_id)
         comprobar_acceso_pedido(usuario, pedido)
-        pagos = ver_pagos(pedido_id=pedido_id, limit=1, offset=0)["datos"]
+
+        pagos = ver_pagos(
+            pedido_id=pedido_id,
+            limit=1,
+            offset=0,
+        )["datos"]
+
         if not pagos:
-            raise HTTPException(status_code=404, detail="Pago no encontrado.")
+            raise HTTPException(
+                status_code=404,
+                detail="Pago no encontrado.",
+            )
+
         return pagos[0]
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except NotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error
 
 
-@router.delete("/{pedido_id}", summary="Cancelar un pedido pendiente")
+# ============================================================
+# CANCELAR PEDIDO
+# ============================================================
+
+
+@router.delete(
+    "/{pedido_id}",
+    summary="Cancelar un pedido pendiente",
+)
 def cancelar_pedido(
     pedido_id: int,
     usuario: Annotated[dict, Depends(require_roles("cliente", "admin"))],
@@ -226,6 +368,7 @@ def cancelar_pedido(
         pedido = ver_pedido(pedido_id)
         comprobar_acceso_pedido(usuario, pedido)
         return eliminar_pedido(pedido_id)
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except NotFoundError as error:
@@ -233,17 +376,43 @@ def cancelar_pedido(
     except ConflictError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error
 
 
-@router.patch("/{pedido_id}/asignacion", summary="Reclamar un pedido")
+# ============================================================
+# RECLAMAR PEDIDO Y NOTIFICAR AL CLIENTE
+# ============================================================
+
+
+@router.patch(
+    "/{pedido_id}/asignacion",
+    summary="Reclamar un pedido",
+)
 def asignar_pedido(
     pedido_id: int,
     usuario: Annotated[dict, Depends(require_roles("empleado", "admin"))],
+    background_tasks: BackgroundTasks,
 ):
     """Asigna un pedido al empleado autenticado."""
     try:
-        return reclamar_pedido(pedido_id=pedido_id, empleado_id=usuario["empleado_id"])
+        resultado = reclamar_pedido(
+            pedido_id=pedido_id,
+            empleado_id=usuario["empleado_id"],
+        )
+
+        # Notificar al cliente tras la asignación del pedido.
+        background_tasks.add_task(
+            notificar_estado_seguro,
+            pedido_id,
+            resultado,
+            "confirmado",
+        )
+
+        return resultado
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except NotFoundError as error:
@@ -251,18 +420,44 @@ def asignar_pedido(
     except ConflictError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error
 
 
-@router.patch("/{pedido_id}/estado", summary="Finalizar un pedido asignado")
+# ============================================================
+# FINALIZAR PEDIDO Y NOTIFICAR AL CLIENTE
+# ============================================================
+
+
+@router.patch(
+    "/{pedido_id}/estado",
+    summary="Finalizar un pedido asignado",
+)
 def cambiar_estado_pedido(
     pedido_id: int,
     estado: EstadoPedido,
     usuario: Annotated[dict, Depends(require_roles("empleado", "admin"))],
+    background_tasks: BackgroundTasks,
 ):
     """Finaliza un pedido usando la identidad del empleado responsable."""
     try:
-        return finalizar_pedido(pedido_id=pedido_id, empleado_id=usuario["empleado_id"])
+        resultado = finalizar_pedido(
+            pedido_id=pedido_id,
+            empleado_id=usuario["empleado_id"],
+        )
+
+        # Notificar al cliente tras finalizar correctamente el pedido.
+        background_tasks.add_task(
+            notificar_estado_seguro,
+            pedido_id,
+            resultado,
+            "finalizado",
+        )
+
+        return resultado
+
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except NotFoundError as error:
@@ -270,4 +465,7 @@ def cambiar_estado_pedido(
     except ConflictError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Error interno de base de datos.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno de base de datos.",
+        ) from error

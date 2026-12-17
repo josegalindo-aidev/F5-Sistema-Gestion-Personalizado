@@ -1,6 +1,5 @@
-
 // ============================================================
-// WEBSOCKET DEMO - LOGIN AND REAL-TIME NOTIFICATIONS
+// WEBSOCKET - REAL BUSINESS OPERATIONS
 // ============================================================
 
 const wsClient = new WebSocketClient();
@@ -16,7 +15,11 @@ const messages = document.getElementById("messages");
 const logoutButton = document.getElementById("logout-button");
 const loginButton = loginForm.querySelector("button[type='submit']");
 
+const pedidoInput = document.getElementById("pedido-id");
+const clienteActions = document.getElementById("cliente-actions");
+
 let accessToken = null;
+let currentUser = null;
 
 
 // ============================================================
@@ -24,7 +27,6 @@ let accessToken = null;
 // ============================================================
 
 function addMessage(message) {
-
     const time = new Date().toLocaleTimeString();
 
     messages.textContent += `\n[${time}] ${message}`;
@@ -32,23 +34,75 @@ function addMessage(message) {
     messages.scrollTop = messages.scrollHeight;
 }
 
-// Display available actions according to the user role.
-function showDemoActions(user) {
 
+// ============================================================
+// 02. PREPARE BUSINESS INTERFACE
+// ============================================================
+
+pedidoInput.value = "";
+
+const clienteIdInput = document.getElementById("cliente-id");
+
+if (clienteIdInput) {
+    clienteIdInput.hidden = true;
+}
+
+const clienteIdLabel = document.querySelector('label[for="cliente-id"]');
+
+if (clienteIdLabel) {
+    clienteIdLabel.hidden = true;
+}
+
+// Change the old simulation heading.
+
+document.querySelectorAll("h2, h3").forEach((heading) => {
+    if (heading.textContent.trim() === "Simulación de eventos") {
+        heading.textContent = "Gestión de pedidos";
+    }
+});
+
+// Add real order creation controls.
+
+const orderControls = document.createElement("div");
+
+orderControls.innerHTML = `
+    <label for="menu-id">Menú ID</label>
+    <input type="number" id="menu-id" min="1" value="1">
+
+    <label for="cantidad-menu">Cantidad</label>
+    <input type="number" id="cantidad-menu" min="1" value="1">
+
+    <button type="button" id="crear-pedido-button">
+        Crear pedido
+    </button>
+`;
+
+clienteActions.prepend(orderControls);
+
+const crearPedidoButton = document.getElementById("crear-pedido-button");
+const pagoButton = document.getElementById("pago-button");
+const confirmarButton = document.getElementById("confirmar-button");
+const finalizarButton = document.getElementById("finalizar-button");
+
+pagoButton.textContent = "Registrar pago (simulado)";
+confirmarButton.textContent = "Reclamar pedido";
+finalizarButton.textContent = "Finalizar pedido";
+
+function showDemoActions(user) {
     document.getElementById("demo-actions").hidden = false;
 
-    document.getElementById("cliente-actions").hidden =
-        user.rol !== "cliente";
+    clienteActions.hidden = user.rol !== "cliente";
 
     document.getElementById("personal-actions").hidden =
         !["empleado", "admin"].includes(user.rol);
 }
+
+
 // ============================================================
-// 02. LOGIN
+// 03. LOGIN
 // ============================================================
 
 loginForm.addEventListener("submit", async (event) => {
-
     event.preventDefault();
 
     loginButton.disabled = true;
@@ -60,8 +114,6 @@ loginForm.addEventListener("submit", async (event) => {
     authStatus.textContent = "Autenticando...";
 
     try {
-
-        // Obtain the access token.
         const formData = new URLSearchParams();
 
         formData.append("username", email);
@@ -89,7 +141,6 @@ loginForm.addEventListener("submit", async (event) => {
 
         addMessage("Inicio de sesión correcto.");
 
-        // Obtain the authenticated user identity.
         const userResponse = await fetch("/auth/me", {
             headers: {
                 "Authorization": `Bearer ${accessToken}`
@@ -101,6 +152,8 @@ loginForm.addEventListener("submit", async (event) => {
         }
 
         const user = await userResponse.json();
+
+        currentUser = user;
 
         document.getElementById("user-email").textContent =
             user.email;
@@ -116,6 +169,9 @@ loginForm.addEventListener("submit", async (event) => {
 
         loginSection.hidden = true;
         userSection.hidden = false;
+
+        pedidoInput.value = "";
+
         showDemoActions(user);
 
         loginForm.reset();
@@ -125,8 +181,8 @@ loginForm.addEventListener("submit", async (event) => {
         connectWebSocket();
 
     } catch (error) {
-
         accessToken = null;
+        currentUser = null;
 
         authStatus.textContent = "Error de autenticación";
         authStatus.style.color = "red";
@@ -134,25 +190,22 @@ loginForm.addEventListener("submit", async (event) => {
         addMessage(`ERROR: ${error.message}`);
 
     } finally {
-
         loginButton.disabled = false;
     }
 });
 
 
 // ============================================================
-// 03. CONNECT WEBSOCKET
+// 04. CONNECT WEBSOCKET
 // ============================================================
 
 function connectWebSocket() {
-
     wsStatus.textContent = "Conectando...";
     wsStatus.style.color = "orange";
 
     wsClient.connect(accessToken, {
 
         onOpen: () => {
-
             wsStatus.textContent = "Validando identidad...";
 
             addMessage("Conexión WebSocket establecida.");
@@ -160,30 +213,58 @@ function connectWebSocket() {
 
         onMessage: (message) => {
 
-            if (message.tipo === "conexion_exitosa") {
+            switch (message.tipo) {
 
-                wsStatus.textContent = "Conectado";
-                wsStatus.style.color = "green";
+                case "conexion_exitosa":
+                    wsStatus.textContent = "Conectado";
+                    wsStatus.style.color = "green";
 
-                addMessage("Identidad WebSocket confirmada.");
-                addMessage(`Rol: ${message.rol}`);
+                    addMessage("Identidad WebSocket confirmada.");
+                    addMessage(`Rol: ${message.rol}`);
+                    break;
 
-            } else {
+                case "pedido_pagado":
+                    addMessage(
+                        `Nuevo pedido pagado: #${message.pedido_id}`
+                    );
 
-                addMessage(JSON.stringify(message));
+                    // Select the received order if no order is selected.
+                    if (
+                        ["empleado", "admin"].includes(currentUser?.rol)
+                        && !pedidoInput.value
+                    ) {
+                        pedidoInput.value = message.pedido_id;
+                    }
+
+                    break;
+
+                case "pedido_confirmado":
+                    addMessage(
+                        `El personal ha aceptado tu pedido #${message.pedido_id}.`
+                    );
+                    break;
+
+                case "pedido_finalizado":
+                    addMessage(
+                        `Tu pedido #${message.pedido_id} ha finalizado.`
+                    );
+                    break;
+
+                default:
+                    addMessage(JSON.stringify(message));
             }
         },
 
         onClose: (event) => {
-
             wsStatus.textContent = "Desconectado";
             wsStatus.style.color = "red";
 
-            addMessage(`Conexión cerrada. Código: ${event.code}`);
+            addMessage(
+                `Conexión cerrada. Código: ${event.code}`
+            );
         },
 
         onError: () => {
-
             addMessage("ERROR: comunicación WebSocket.");
         }
     });
@@ -191,17 +272,18 @@ function connectWebSocket() {
 
 
 // ============================================================
-// 04. LOGOUT
+// 05. LOGOUT
 // ============================================================
 
 logoutButton.addEventListener("click", () => {
-
     wsClient.disconnect();
 
     accessToken = null;
+    currentUser = null;
 
     loginSection.hidden = false;
     userSection.hidden = true;
+
     document.getElementById("demo-actions").hidden = true;
 
     authStatus.textContent = "No autenticado";
@@ -210,99 +292,207 @@ logoutButton.addEventListener("click", () => {
     wsStatus.textContent = "Desconectado";
     wsStatus.style.color = "";
 
+    pedidoInput.value = "";
+
     messages.textContent = "Sesión cerrada.";
 
     loginForm.reset();
 });
+
+
 // ============================================================
-// 05. BUSINESS EVENT SIMULATION
+// 06. AUTHENTICATED BUSINESS API
 // ============================================================
 
-// Send an authenticated request to the demo API.
-async function sendDemoEvent(url) {
+async function requestBusiness(url, method, body = null) {
+
+    if (!accessToken) {
+        throw new Error("Debes iniciar sesión.");
+    }
+
+    const headers = {
+        "Authorization": `Bearer ${accessToken}`
+    };
+
+    const options = {
+        method: method,
+        headers: headers
+    };
+
+    if (body !== null) {
+        headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(url, options);
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        const detail = data?.detail;
+
+        const message = typeof detail === "string"
+            ? detail
+            : detail
+                ? JSON.stringify(detail)
+                : `HTTP ${response.status}`;
+
+        throw new Error(message);
+    }
+
+    return data;
+}
+
+
+function getPedidoId() {
+    const pedidoId = Number(pedidoInput.value);
+
+    if (!Number.isSafeInteger(pedidoId) || pedidoId <= 0) {
+        throw new Error("Pedido ID no válido.");
+    }
+
+    return pedidoId;
+}
+
+
+async function executeAction(button, action) {
+    button.disabled = true;
 
     try {
-
-        const response = await fetch(url, {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${accessToken}`
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        addMessage(data.mensaje);
-
+        await action();
     } catch (error) {
-
         addMessage(`ERROR: ${error.message}`);
+    } finally {
+        button.disabled = false;
     }
 }
-// Simulate a successful payment.
-document.getElementById("pago-button")
-    .addEventListener("click", async () => {
 
-        const pedidoId = Number(
-            document.getElementById("pedido-id").value
+
+// ============================================================
+// 07. CLIENTE - CREATE REAL ORDER
+// ============================================================
+
+crearPedidoButton.addEventListener("click", async () => {
+
+    await executeAction(crearPedidoButton, async () => {
+
+        const menuId = Number(
+            document.getElementById("menu-id").value
         );
 
-        if (!Number.isSafeInteger(pedidoId) || pedidoId <= 0) {
-            addMessage("Pedido ID no válido.");
-            return;
+        const cantidad = Number(
+            document.getElementById("cantidad-menu").value
+        );
+
+        if (!Number.isSafeInteger(menuId) || menuId <= 0) {
+            throw new Error("Menú ID no válido.");
         }
 
-        await sendDemoEvent(`/demo/ws/pago/${pedidoId}`);
-    });
-    // Simulate order confirmation.
-document.getElementById("confirmar-button")
-    .addEventListener("click", async () => {
-
-        const pedidoId = Number(
-            document.getElementById("pedido-id").value
-        );
-
-        const clienteId = Number(
-            document.getElementById("cliente-id").value
-        );
-
-        if (!Number.isSafeInteger(pedidoId) || pedidoId <= 0 ||
-            !Number.isSafeInteger(clienteId) || clienteId <= 0) {
-
-            addMessage("Pedido ID o Cliente ID no válido.");
-            return;
+        if (!Number.isSafeInteger(cantidad) || cantidad <= 0) {
+            throw new Error("Cantidad no válida.");
         }
 
-        await sendDemoEvent(
-            `/demo/ws/confirmar/${pedidoId}/${clienteId}`
-        );
-    });
-
-
-// Simulate order completion.
-document.getElementById("finalizar-button")
-    .addEventListener("click", async () => {
-
-        const pedidoId = Number(
-            document.getElementById("pedido-id").value
-        );
-
-        const clienteId = Number(
-            document.getElementById("cliente-id").value
+        const pedido = await requestBusiness(
+            "/pedidos",
+            "POST",
+            {
+                menus: [
+                    {
+                        menu_id: menuId,
+                        cantidad: cantidad
+                    }
+                ]
+            }
         );
 
-        if (!Number.isSafeInteger(pedidoId) || pedidoId <= 0 ||
-            !Number.isSafeInteger(clienteId) || clienteId <= 0) {
+        if (pedido?.pedido_id) {
+            pedidoInput.value = pedido.pedido_id;
 
-            addMessage("Pedido ID o Cliente ID no válido.");
-            return;
+            addMessage(
+                `Pedido #${pedido.pedido_id} creado correctamente.`
+            );
+        } else {
+            addMessage("Pedido creado correctamente.");
         }
 
-        await sendDemoEvent(
-            `/demo/ws/finalizar/${pedidoId}/${clienteId}`
-        );
+        addMessage(JSON.stringify(pedido));
     });
+});
+
+
+// ============================================================
+// 08. CLIENTE - REGISTER PAYMENT
+// ============================================================
+
+pagoButton.addEventListener("click", async () => {
+
+    await executeAction(pagoButton, async () => {
+
+        const pedidoId = getPedidoId();
+
+        const resultado = await requestBusiness(
+            `/pedidos/${pedidoId}/pago`,
+            "POST",
+            {
+                metodo_pago: "tarjeta"
+            }
+        );
+
+        addMessage(
+            `Pago del pedido #${pedidoId} registrado correctamente.`
+        );
+
+        addMessage(JSON.stringify(resultado));
+    });
+});
+
+
+// ============================================================
+// 09. PERSONAL - CLAIM ORDER
+// ============================================================
+
+confirmarButton.addEventListener("click", async () => {
+
+    await executeAction(confirmarButton, async () => {
+
+        const pedidoId = getPedidoId();
+
+        const resultado = await requestBusiness(
+            `/pedidos/${pedidoId}/asignacion`,
+            "PATCH"
+        );
+
+        addMessage(
+            `Pedido #${pedidoId} asignado correctamente.`
+        );
+
+        addMessage(JSON.stringify(resultado));
+    });
+});
+
+
+// ============================================================
+// 10. PERSONAL - FINISH ORDER
+// ============================================================
+
+finalizarButton.addEventListener("click", async () => {
+
+    await executeAction(finalizarButton, async () => {
+
+        const pedidoId = getPedidoId();
+
+        const resultado = await requestBusiness(
+            `/pedidos/${pedidoId}/estado`,
+            "PATCH",
+            {
+                estado: "finalizado"
+            }
+        );
+
+        addMessage(
+            `Pedido #${pedidoId} finalizado correctamente.`
+        );
+
+        addMessage(JSON.stringify(resultado));
+    });
+});
