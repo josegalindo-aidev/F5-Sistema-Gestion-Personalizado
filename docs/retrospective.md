@@ -4,7 +4,7 @@
 
 **Periodo:** 24 de noviembre – 11 de diciembre de 2026
 **Fecha de revisión:** 17 de diciembre de 2026
-**Participantes:** Jose, Yang y Marco
+**Participantes:** Jose, Yang, Marco y Ahmed
 **Resultado:** versión 0.1.0 integrada en `main` ([PR 19](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/pull/19))
 
 ### Qué se entregó
@@ -54,7 +54,7 @@ El estado refleja la situación de `sprint/2` al cierre del sprint 2.
 
 **Periodo:** 12 – 17 de diciembre de 2026
 **Fecha de revisión:** 17 de diciembre de 2026
-**Participantes:** Jose, Yang y Marco
+**Participantes:** Jose, Yang, Marco y Ahmed
 **Resultado:** funcionalidades integradas en `sprint/2`
 
 ### Código añadido
