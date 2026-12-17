@@ -12,4 +12,4 @@
 - Pruebas relevantes ejecutadas y resultados reales indicados en la PR.
 - Ruff sin errores y documentación afectada actualizada.
 - CI verde, revisión de otra persona y conversaciones de revisión resueltas.
-- La PR funcional se dirige a la rama sprint activa (ahora `sprint/2`); la promoción del sprint se revisa aparte antes de integrar en `main`.
+- La PR funcional se dirige a la rama sprint activa (ahora `sprint/3`); la promoción del sprint se revisa aparte antes de integrar en `main`.

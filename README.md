@@ -183,7 +183,7 @@ ruff check .
 ruff format --check .
 ```
 
-La CI ejecuta calidad, pruebas JavaScript e integración en cada push y PR hacia `main`, `sprint/1` y `sprint/2`. Más en [docs/testing.md](docs/testing.md).
+La CI ejecuta calidad, pruebas JavaScript e integración en cada push y PR hacia `main`, `sprint/1`, `sprint/2` y `sprint/3`. Más en [docs/testing.md](docs/testing.md).
 
 ## 10. Documentación
 
@@ -220,7 +220,7 @@ El equipo trabaja con principios ágiles, de forma iterativa e incremental. La p
 ### Flujo de trabajo
 
 1. Seleccionar una historia de usuario priorizada.
-2. Crear una rama de trabajo a partir de la rama del sprint activo (ahora `sprint/2`).
+2. Crear una rama de trabajo a partir de la rama del sprint activo (ahora `sprint/3`).
 3. Escribir primero la prueba correspondiente (Red).
 4. Implementar lo mínimo necesario para superarla (Green).
 5. Refactorizar y mantener las pruebas en verde.

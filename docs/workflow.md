@@ -3,7 +3,7 @@
 ## Ramas
 
 - `main`: versión estable publicada/integrada.
-- `sprint/<n>`: rama de integración y validación del sprint; ahora la iteración activa es `sprint/2`.
+- `sprint/<n>`: rama de integración y validación del sprint; ahora la iteración activa es `sprint/3`.
 - `feature/<issue>-<descripcion>`, `fix/<issue>-<descripcion>`, `docs/<issue>-<descripcion>`: ramas cortas creadas desde la rama sprint en la que se integrará el trabajo.
 
 ## Flujo de una historia
@@ -15,7 +15,7 @@
 5. Espera CI verde, revisión aprobada y conversaciones resueltas antes de integrar.
 6. Valida la rama sprint como iteración completa; después, el equipo abre y revisa una PR de esa rama hacia `main`.
 
-No sincronices ramas con merge/rebase a ciegas: confirma primero la rama actual y conserva los cambios locales no relacionados. No mezcles `sprint/0`, `sprint/1` y `sprint/2` salvo que el equipo acuerde explícitamente esa integración.
+No sincronices ramas con merge/rebase a ciegas: confirma primero la rama actual y conserva los cambios locales no relacionados. No mezcles `sprint/0`, `sprint/1`, `sprint/2` y `sprint/3` salvo que el equipo acuerde explícitamente esa integración.
 
 ## Revisión de PR
 
