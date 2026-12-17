@@ -72,7 +72,15 @@ El estado refleja la situación de `sprint/2` al cierre del sprint 2.
 
 Las rutas de código son relativas a `src/restaurante/`, salvo `tests/` y `scripts/`.
 
-En la revisión `65e203c` pasan 733 pruebas unitarias y 40 de integración, con un 96,6 % de cobertura combinada.
+### Resultado de las pruebas
+
+Último informe sobre `sprint/2` (commit `0b00590`, 17 de diciembre de 2026): **CUMPLE**.
+
+| Suite | Superadas | Cobertura |
+|---|---|---|
+| Unitarias | 733 de 733 | 95,8 % |
+| Integración | 40 de 40 | 68,7 % |
+| Combinada (mínimo 90 %) | 773 de 773 | 96,6 % |
 
 ### Qué ha funcionado bien
 - Se completaron las tres acciones técnicas del sprint 1: permisos por rol, API de pedidos y pagos, y más pruebas con MySQL en la CI.
