@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurante Autoservicio - Gestión de pedidos</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="stylesheet" href="/web/home.css">
+  <link rel="stylesheet" href="/web/menus.css">
+  <script src="/web/auth.js" defer></script>
+  <script src="/web/websocket.js" defer></script>
+  <script src="/web/pedidos.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/web/">Restaurante Autoservicio</a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="/web/">Inicio</a>
+        <a href="/web/platos.html">Platos</a>
+        <a href="/web/menus.html">Menús</a>
+        <a href="/web/pedidos.html" aria-current="page">Gestión de pedidos</a>
+        <a href="/web/cierre-caja.html" data-roles="admin" hidden>Cierre de caja</a>
+        <button id="logoutButton" class="logout-button" type="button">
+          Cerrar sesión
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <p id="auth-status" role="status">Verificando sesión…</p>
+
+  <main class="menus-main" style="display: none;">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Área de personal</p>
+        <h1>Gestión de pedidos</h1>
+      </div>
+      <p>Reclama los pedidos pagados y márcalos como finalizados al entregarlos.</p>
+    </div>
+
+    <div class="menu-controls">
+      <button id="pedidos-reload" type="button">Actualizar</button>
+    </div>
+
+    <p id="realtime-status" class="menu-status" role="status">
+      Conectando notificaciones en tiempo real…
+    </p>
+    <p id="pedidos-status" class="menu-status" role="status" aria-live="polite"></p>
+
+    <section class="resultados" aria-labelledby="disponibles-title">
+      <h2 id="disponibles-title">Por atender</h2>
+      <p id="disponibles-summary">Cargando pedidos…</p>
+      <table>
+        <thead>
+          <tr><th>Pedido</th><th>Fecha y hora</th><th>Importe</th><th>Acción</th></tr>
+        </thead>
+        <tbody id="disponibles-body"></tbody>
+      </table>
+    </section>
+
+    <section class="resultados" aria-labelledby="propios-title">
+      <h2 id="propios-title">Mis pedidos en curso</h2>
+      <p id="propios-summary">Cargando pedidos…</p>
+      <table>
+        <thead>
+          <tr><th>Pedido</th><th>Fecha y hora</th><th>Importe</th><th>Acción</th></tr>
+        </thead>
+        <tbody id="propios-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Proyecto Equipo 2 · Factoría F5</p>
+  </footer>
+</body>
+</html>

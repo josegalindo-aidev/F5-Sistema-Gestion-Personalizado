@@ -1,12 +1,15 @@
+
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Consulta la información del restaurante y sus menús disponibles.">
+  <meta name="description" content="Sistema de gestión del restaurante.">
   <title>Restaurante Autoservicio - Inicio</title>
   <link rel="stylesheet" href="/web/styles.css">
   <link rel="stylesheet" href="/web/home.css">
+  <script src="/web/auth.js" defer></script>
+  <script src="/web/home.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -14,28 +17,59 @@
       <a class="brand" href="/web/">Restaurante Autoservicio</a>
       <nav class="main-nav" aria-label="Navegación principal">
         <a href="/web/" aria-current="page">Inicio</a>
-        <a href="/web/platos.html">Platos</a>
+        <a href="/web/platos.html" data-roles="empleado admin" hidden>Platos</a>
         <a href="/web/menus.html">Menús</a>
+        <a href="/web/pedidos.html" data-roles="empleado admin" hidden>Gestión de pedidos</a>
+        <a href="/web/cierre-caja.html"
+          data-roles="admin" hidden>Cierre de caja</a>
+        <button id="logoutButton" class="logout-button" type="button">
+          Cerrar sesión
+        </button>
       </nav>
     </div>
   </header>
-  <main class="home-main">
+
+  <p id="auth-status" role="status">Verificando sesión…</p>
+
+  <main class="home-main" style="display: none;">
     <section class="home-intro" aria-labelledby="home-title">
-      <p class="eyebrow">Sistema de consulta</p>
+      <p class="eyebrow" id="home-role">Sistema de gestión</p>
       <h1 id="home-title">Bienvenido al restaurante</h1>
-      <p>Consulta los platos registrados y descubre los menús activos con sus componentes y precios.</p>
-      <div class="home-actions">
-        <a class="action-card action-primary" href="/web/menus.html">
-          <span class="action-title">Consultar menús</span>
-          <span>Ver menús activos, precios y platos incluidos.</span>
-        </a>
-        <a class="action-card" href="/web/platos.html">
-          <span class="action-title">Consultar platos</span>
-          <span>Ver el catálogo de platos y su disponibilidad.</span>
-        </a>
-      </div>
+      <p id="home-description">
+        Consulta los servicios disponibles.
+      </p>
+
+
+    <div class="home-actions">
+      <a class="action-card action-primary" href="/web/menus.html">
+        <span class="action-title">Consultar menús</span>
+        <span>Ver menús activos, precios y platos incluidos.</span>
+      </a>
+
+      <a class="action-card" href="/web/platos.html"
+        data-roles="empleado admin" hidden>
+        <span class="action-title">Consultar platos</span>
+        <span>Ver el catálogo de platos y su disponibilidad.</span>
+      </a>
+
+      <a class="action-card" href="/web/pedidos.html"
+        data-roles="empleado admin" hidden>
+        <span class="action-title">Gestión de pedidos</span>
+        <span>Reclamar y finalizar los pedidos pagados.</span>
+      </a>
+
+      <a class="action-card" href="/web/cierre-caja.html"
+        data-roles="admin" hidden>
+        <span class="action-title">Cierre de caja</span>
+        <span>Consultar la recaudación diaria y el resumen de pagos.</span>
+      </a>
+    </div>
+
     </section>
   </main>
-  <footer class="site-footer"><p>Proyecto Equipo 2 · Factoría F5</p></footer>
+
+  <footer class="site-footer">
+    <p>Proyecto Equipo 2 · Factoría F5</p>
+  </footer>
 </body>
 </html>

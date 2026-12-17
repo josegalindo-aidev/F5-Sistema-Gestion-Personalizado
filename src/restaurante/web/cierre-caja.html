@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Restaurante Autoservicio - Cierre de caja</title>
+
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="stylesheet" href="/web/home.css">
+
+  <script src="/web/auth.js" defer></script>
+  <script src="/web/cierre-caja.js" defer></script>
+
+  <style>
+    .home-main .home-intro {
+      width: 100%;
+      max-width: 1000px;
+      box-sizing: border-box;
+    }
+
+    .caja-controls,
+    .export-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 24px 0;
+    }
+
+    .caja-controls input,
+    .caja-controls button,
+    .export-controls button {
+      padding: 12px 16px;
+      border: 1px solid #d5dce3;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    .caja-controls button,
+    .export-controls button {
+      background: #223247;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .caja-grid {
+      display: grid;
+      grid-template-columns: repeat(
+        auto-fit,
+        minmax(160px, 1fr)
+      );
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .caja-card {
+      background: #f0f3f7;
+      border: 1px solid #e0e5eb;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .caja-card p {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .caja-card strong {
+      display: block;
+      font-size: 28px;
+      color: #223247;
+    }
+
+    .caja-total {
+      background: #e9f5ed;
+      border-color: #bfdfca;
+    }
+
+    .caja-total strong {
+      color: #18743a;
+    }
+
+    .caja-section {
+      border-top: 1px solid #dce2e8;
+      padding-top: 18px;
+      margin-top: 24px;
+    }
+
+    #caja-status,
+    #export-status {
+      overflow-wrap: anywhere;
+      font-size: 15px;
+    }
+
+    #caja-status[data-state="error"],
+    #export-status[data-state="error"] {
+      color: #b91c1c;
+    }
+
+    #caja-status[data-state="success"],
+    #export-status[data-state="success"] {
+      color: #18743a;
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <header class="site-header">
+
+    <div class="header-inner">
+
+      <a class="brand" href="/web/">
+        Restaurante Autoservicio
+      </a>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+
+        <a href="/web/">Inicio</a>
+
+        <a href="/web/platos.html" data-roles="empleado admin" hidden>
+          Platos
+        </a>
+
+        <a href="/web/menus.html">
+          Menús
+        </a>
+
+        <a href="/web/pedidos.html" data-roles="empleado admin" hidden>
+          Gestión de pedidos
+        </a>
+
+        <a href="/web/cierre-caja.html" aria-current="page">
+          Cierre de caja
+        </a>
+
+        <button id="logoutButton" class="logout-button" type="button">
+          Cerrar sesión
+        </button>
+
+      </nav>
+
+    </div>
+
+  </header>
+
+
+  <p id="auth-status" role="status">
+    Verificando sesión…
+  </p>
+
+
+  <main class="home-main" style="display: none;">
+
+    <section class="home-intro">
+
+      <p class="eyebrow">
+        Área de administración
+      </p>
+
+      <h1>Cierre de caja</h1>
+
+      <p>Consulta de la recaudación diaria y resumen de pagos.</p>
+
+
+      <!-- CONSULTA POR FECHA -->
+
+      <form id="caja-form" class="caja-controls">
+
+        <label for="caja-fecha">
+          Fecha
+        </label>
+
+        <input id="caja-fecha" type="date" required>
+
+        <button id="consultar-caja" type="submit">
+          Consultar
+        </button>
+
+      </form>
+
+      <p id="caja-status" role="status" aria-live="polite">
+        Cargando datos…
+      </p>
+
+
+      <!-- RESUMEN DE INGRESOS -->
+
+      <div class="caja-grid">
+
+        <article class="caja-card caja-total">
+
+          <p>Ingresos totales</p>
+
+          <strong id="total-ingresos">—</strong>
+
+        </article>
+
+
+        <article class="caja-card">
+
+          <p>Pagos con tarjeta</p>
+
+          <strong id="total-tarjeta">—</strong>
+
+        </article>
+
+
+        <article class="caja-card">
+
+          <p>Pagos en efectivo</p>
+
+          <strong id="total-efectivo">—</strong>
+
+        </article>
+
+
+        <article class="caja-card">
+
+          <p>Número de pagos</p>
+
+          <strong id="total-pagos">—</strong>
+
+        </article>
+
+      </div>
+
+
+      <!-- EXPORTACIONES CSV -->
+
+      <section class="caja-section">
+
+        <h2>Exportación de datos</h2>
+
+        <p>Descarga los registros del sistema en formato CSV.</p>
+
+        <div class="export-controls">
+
+          <button type="button" data-export="pedidos">
+            Exportar pedidos
+          </button>
+
+          <button type="button" data-export="pagos">
+            Exportar pagos
+          </button>
+
+          <button type="button" data-export="caja">
+            Exportar caja de hoy
+          </button>
+
+        </div>
+
+        <p id="export-status" role="status" aria-live="polite"></p>
+
+      </section>
+
+    </section>
+
+  </main>
+
+
+  <footer class="site-footer">
+    <p>Proyecto Equipo 2 · Factoría F5</p>
+  </footer>
+
+</body>
+</html>

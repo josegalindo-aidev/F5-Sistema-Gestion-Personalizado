@@ -2,9 +2,9 @@ name: Python CI
 
 on:
   push:
-    branches: [main, sprint/1]
+    branches: [main, sprint/1, sprint/2]
   pull_request:
-    branches: [main, sprint/1]
+    branches: [main, sprint/1, sprint/2]
 
 permissions:
   contents: read
@@ -33,6 +33,18 @@ jobs:
       - name: Unit tests
         run: pytest -m unit --cov=restaurante --cov-report=term-missing
 
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: JavaScript tests
+        run: node --test tests/frontend/*.test.cjs
+
   integration:
     runs-on: ubuntu-latest
 
@@ -56,6 +68,8 @@ jobs:
       DB_USER: root
       DB_PASSWORD: test-root-password
       DB_NAME: restaurante
+      # La base de este job es efímera: se permiten las pruebas que borran datos.
+      PRUEBAS_BD_DESECHABLE: "1"
 
     steps:
       - uses: actions/checkout@v4

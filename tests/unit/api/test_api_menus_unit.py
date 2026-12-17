@@ -42,7 +42,7 @@ def test_get_menus_rechaza_filtro_de_inactivos_sin_llamar_al_backend(monkeypatch
 
     response = client.get("/menus", params={"menu_activo": 0})
 
-    assert response.status_code == 422
+    assert response.status_code == 403
 
 
 def test_get_menus_transmite_paginacion(monkeypatch, client):

@@ -1,23 +1,34 @@
 # Base de datos local
 
-Cada integrante ejecuta su propia instancia local de MySQL. El repositorio comparte la definicion del esquema y los datos de ejemplo; no comparte una instancia, usuarios ni contrasenas.
+Cada integrante ejecuta su instancia de MySQL. El repositorio comparte DDL y datos de referencia, no una instancia, cuentas locales ni contraseñas.
 
-## Archivos versionados
+## Fuentes de referencia
 
-- `database/schema.sql`: crea el esquema `restaurante` y sus tablas, claves e indices.
-- `database/seed.sql`: carga roles y datos iniciales de platos y menus.
-- `database/restaurante.mwb` y los diagramas de `docs/`: fuentes visuales del modelo.
-- `.env.example`: nombres de variables requeridas, con valores de ejemplo no secretos.
+- `database/schema.sql`: crea el esquema `restaurante` en `utf8mb4` y sus nueve tablas: `roles`, `empleados`, `clientes`, `usuarios`, `platos`, `menus`, `pedidos`, `pedido_menu` y `pagos`.
+- `database/seed.sql`: carga roles, platos y menús de referencia; usa `ON DUPLICATE KEY UPDATE` para evitar duplicar esos registros.
+- `database/restaurante.mwb`: modelo editable de MySQL Workbench.
+- Los diagramas exportados de `docs/` son material visual; el SQL es la referencia ejecutable.
+- `.env.example`: nombres de variables requeridas con valores de ejemplo; cada desarrollador configura su propio `.env`.
 
-## Preparacion inicial
+## Instalación inicial
 
-1. Instalar y arrancar MySQL Server local.
-2. Desde el cliente MySQL, ejecutar primero `SOURCE database/schema.sql;` y luego `SOURCE database/seed.sql;`.
-3. Copiar `.env.example` a `.env` y completar host, puerto, usuario, contrasena y nombre de base de datos locales.
-4. No versionar `.env` ni incluir credenciales en SQL, issues o PR.
+1. Instala y arranca MySQL Server.
+2. Desde el cliente MySQL, ejecuta `SOURCE database/schema.sql;` y luego `SOURCE database/seed.sql;` (ajusta la ruta al directorio del repositorio).
+3. Copia `.env.example` a `.env` y configura host, puerto, usuario, contraseña y base `restaurante`.
+4. Comprueba conexión y ejecuta la aplicación según el `README.md`.
 
-Los scripts estan pensados para una instalacion nueva y usan `CREATE ... IF NOT EXISTS` e inserciones idempotentes para algunos datos de referencia. Revisar sus efectos antes de repetirlos sobre una base con informacion de trabajo.
+No subas `.env`, contraseñas ni volcados de bases personales. `CREATE ... IF NOT EXISTS` no transforma tablas ya existentes: al cambiar el esquema, instalar de nuevo no equivale a migrar una base previa. Revisa los scripts antes de repetirlos en una base con datos de trabajo; el seed solo protege las claves duplicadas de sus datos de referencia.
 
-## Cambios futuros
+## Primer administrador
 
-Por ahora, `schema.sql` es la referencia compartida del esquema inicial. Cuando el equipo necesite actualizar bases ya instaladas sin recrearlas, debe acordar y versionar migraciones incrementales. Alembic es una herramienta para generar y aplicar esos cambios cuando se trabaja con SQLAlchemy; no es necesario incorporarlo mientras el proyecto use SQL directo y el equipo no lo haya acordado.
+El seed crea los roles, pero ninguna cuenta. Tras instalar la base, crea el primer administrador desde la raíz del proyecto, con el entorno virtual activado y `.env` configurado:
+
+```bash
+python -c "from getpass import getpass; from restaurante.repositories.empleados import registrar_empleado; print(registrar_empleado(input('Nombre: '), input('Apellido: '), input('Email: '), getpass('Contraseña (15-128 caracteres): '), rol='admin'))"
+```
+
+La contraseña se pide sin mostrarse y se guarda cifrada con Argon2id. El resto de empleados y administradores los crea un administrador con `POST /empleados`.
+
+## Evolución del esquema
+
+El proyecto utiliza SQL directo y aún no aplica Alembic ni SQLAlchemy. Para cambios compatibles con las instalaciones existentes, acuerden y versionen migraciones SQL incrementales con instrucciones de aplicación. Adoptar Alembic requeriría decidir también el uso de SQLAlchemy y actualizar la arquitectura; no forma parte del flujo actual.

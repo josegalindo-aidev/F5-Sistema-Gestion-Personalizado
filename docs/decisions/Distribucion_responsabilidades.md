@@ -1,9 +1,14 @@
 # Distribución de responsabilidades
-## Propuesta de distribución de responsabilidades
-| Rol | Nombre | Responsabilidad principal |
+
+Reparto de áreas de responsabilidad del equipo.
+
+| Área | Responsabilidad principal | Persona responsable |
 |---|---|---|
-| Coder_1 | - | Arquitectura, API, integración |
-| Coder_2 | - | Modelo de datos y persistencia |
-| Coder_3 | - | Lógica de negocio y servicios |
-| Coder_4 | - | Testing, documentación y soporte de integración |
----
+| Integración y arquitectura | Decisiones, coherencia entre módulos y coordinación de ramas | Equipo |
+| API | Rutas, esquemas, validaciones y permisos | Marco |
+| Backend y persistencia | Modelo de datos, SQL, repositorios y datos de referencia | Yang |
+| Frontend | HTML, CSS, JavaScript y consumo de API | Ahmed Eltayeb y Jose |
+| Calidad | Pruebas, CI y revisión de PR | Jose |
+| Documentación | Guías y decisiones actualizadas con la implementación | Equipo |
+
+Las áreas pueden compartirse. Revisar el reparto al inicio de cada sprint.

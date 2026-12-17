@@ -39,14 +39,24 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from restaurante.api.request_logging import registrar_peticiones
+
 # Importamos el router que contiene los endpoints de platos.
 #
 # Utilizamos un alias para distinguirlo de los futuros
 # routers de menús, clientes, pedidos, pagos, etc.
 from restaurante.api.routes.authentication import router as authentication_router
+from restaurante.api.routes.caja import router as caja_router
 from restaurante.api.routes.clientes import router as clientes_router
+from restaurante.api.routes.empleados import router as empleados_router
+from restaurante.api.routes.exportaciones import router as exportaciones_router
 from restaurante.api.routes.menus import router as menus_router
+from restaurante.api.routes.pagos import router as pagos_router
+from restaurante.api.routes.pedidos import router as pedidos_router
 from restaurante.api.routes.platos import router as platos_router
+from restaurante.api.routes.usuarios import router as usuarios_router
+from restaurante.api.routes.websocket import router as websocket_router
+from restaurante.core.logging_config import configurar_logging
 
 # ============================================================
 # 2. CREAR Y CONFIGURAR LA APLICACIÓN
@@ -75,11 +85,14 @@ def create_app() -> FastAPI:
     # Esta información aparecerá automáticamente
     # en la documentación de Swagger.
 
+    configurar_logging()
+
     app = FastAPI(
         title="API - Restaurante Autoservicio",
         description="Sistema de gestión de un restaurante.",
         version="0.1.0",
     )
+    registrar_peticiones(app)
 
     # --------------------------------------------------------
     # PASO 2. REGISTRAR LOS ROUTERS
@@ -95,6 +108,14 @@ def create_app() -> FastAPI:
     app.include_router(platos_router)
     app.include_router(menus_router)
     app.include_router(clientes_router)
+    app.include_router(usuarios_router)
+    app.include_router(websocket_router)
+    app.include_router(caja_router)
+    app.include_router(empleados_router)
+    app.include_router(exportaciones_router)
+    app.include_router(pagos_router)
+    app.include_router(pedidos_router)
+
     # --------------------------------------------------------
     # FRONTEND - STATIC FILES CONFIGURATION
     # --------------------------------------------------------
@@ -131,12 +152,6 @@ def create_app() -> FastAPI:
     #
     # Ejemplos:
     #
-    # app.include_router(empleados_router)
-    # app.include_router(usuarios_router)
-    # app.include_router(pedidos_router)
-    # app.include_router(pagos_router)
-    # app.include_router(caja_router)
-    # app.include_router(exportacion_router)
     #
     # La API de autenticación ya está integrada.
     # Los permisos se aplicarán a los endpoints de negocio
