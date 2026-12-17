@@ -214,7 +214,7 @@ La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` 
 |---|---|---|
 | Yang | [ZhouYangYang1519](https://github.com/ZhouYangYang1519) | Backend |
 | Marco | [marcosadhwani](https://github.com/marcosadhwani) | API |
-| Ahmed Eltayeb | — | Frontend |
+| Ahmed Eltayeb | [ato883](https://github.com/ato883) | Frontend |
 | Jose | [josegalindo-aidev](https://github.com/josegalindo-aidev) | Frontend y pruebas |
 
 ## 12. Metodología de trabajo
