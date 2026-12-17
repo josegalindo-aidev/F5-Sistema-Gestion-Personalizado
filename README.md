@@ -212,12 +212,10 @@ La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` 
 
 | Integrante | GitHub | Responsabilidad |
 |---|---|---|
-| Yang | [ZhouYangYang1519](https://github.com/ZhouYangYang1519) | Pendiente |
-| Marco | [marcosadhwani](https://github.com/marcosadhwani) | Pendiente |
-| Integrante 3 | Pendiente | Pendiente |
-| Jose | [josegalindo-aidev](https://github.com/josegalindo-aidev) | Pendiente |
-
-Las responsabilidades se definirán de forma colaborativa y podrán evolucionar durante el proyecto.
+| Yang | [ZhouYangYang1519](https://github.com/ZhouYangYang1519) | Backend |
+| Marco | [marcosadhwani](https://github.com/marcosadhwani) | API |
+| Ahmed Eltayeb | — | Frontend |
+| Jose | [josegalindo-aidev](https://github.com/josegalindo-aidev) | Frontend y pruebas |
 
 ## 12. Metodología de trabajo
 
