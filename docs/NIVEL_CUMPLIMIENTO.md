@@ -11,7 +11,7 @@ Requisitos del [enunciado del ejercicio](https://github.com/Factoria-F5-madrid/I
 | Esencial | 7 de 8 | 1 | 0 |
 | Medio | 5 de 5 | 0 | 0 |
 | Avanzado | 3 de 4 | 0 | 1 |
-| Experto | 2 de 4 | 0 | 2 |
+| Experto | 1 de 4 | 0 | 3 |
 
 ## Nivel Esencial
 
@@ -49,7 +49,7 @@ Requisitos del [enunciado del ejercicio](https://github.com/Factoria-F5-madrid/I
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
-| Contenedorización con Docker | ✅ | [Docker Compose](docker.md) |
+| Contenedorización con Docker | ❌ | Fuera de esta entrega |
 | Despliegue en la nube | ❌ | Sin desplegar |
 | Integración con servicios externos | ❌ | El pago es simulado y los avisos son internos |
 | Interfaz de usuario básica | ✅ | Páginas web en `/web/` |
