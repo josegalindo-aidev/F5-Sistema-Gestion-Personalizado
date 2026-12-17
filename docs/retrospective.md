@@ -2,11 +2,9 @@
 
 ## Sprint 1
 
-> **Borrador pendiente de revisión por el equipo.** Se ha redactado a partir del historial del repositorio (commits, PR, issues y CI), no de una reunión. Las valoraciones son propuestas: confirmarlas, corregirlas o eliminarlas.
-
 **Periodo:** 24 de noviembre – 11 de diciembre de 2026
-**Fecha de revisión:** pendiente
-**Participantes:** pendiente (con commits en el sprint: Jose, Yang y Marco)
+**Fecha de revisión:** 17 de diciembre de 2026
+**Participantes:** Jose, Yang y Marco
 **Resultado:** versión 0.1.0 integrada en `main` ([PR 19](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/pull/19))
 
 ### Qué se entregó
@@ -41,32 +39,63 @@
 - La CI aporta más cuanto antes existe.
 
 ### Acciones
-El estado refleja la situación de `sprint/2` al redactar este borrador.
+El estado refleja la situación de `sprint/2` al cierre del sprint 2.
 
 | Acción | Responsable | Fecha | Estado |
 |---|---|---|---|
-| Aplicar permisos por rol en las rutas de la API | Por acordar | Sprint 2 | Hecha |
-| Publicar la API de pedidos y pagos | Por acordar | Sprint 2 | Hecha |
-| Ampliar las pruebas e incluir MySQL en la CI | Por acordar | Sprint 2 | Hecha |
-| Exigir al menos una revisión antes de integrar | Por acordar | Por acordar | Pendiente |
-| Integrar en PR pequeñas a lo largo del sprint | Por acordar | Por acordar | Pendiente |
-| Actualizar issues y tablero al integrar cada PR | Por acordar | Por acordar | Pendiente |
+| Aplicar permisos por rol en las rutas de la API | Equipo | Sprint 2 | Hecha |
+| Publicar la API de pedidos y pagos | Equipo | Sprint 2 | Hecha |
+| Ampliar las pruebas e incluir MySQL en la CI | Equipo | Sprint 2 | Hecha |
+| Exigir al menos una revisión antes de integrar | Equipo | Próxima iteración | Pendiente |
+| Integrar en PR pequeñas a lo largo del sprint | Equipo | Próxima iteración | Pendiente |
+| Actualizar issues y tablero al integrar cada PR | Equipo | Próxima iteración | Pendiente |
 
 ## Sprint 2
 
-**Fecha de revisión:** pendiente
-**Participantes:** pendiente
+**Periodo:** 12 – 17 de diciembre de 2026
+**Fecha de revisión:** 17 de diciembre de 2026
+**Participantes:** Jose, Yang y Marco
+**Resultado:** funcionalidades integradas en `sprint/2`
+
+### Código añadido
+
+| Área | Qué se incorporó | Dónde |
+|---|---|---|
+| Pedidos y pagos | API para crear, pagar, cancelar, reclamar y finalizar pedidos, y consultar pagos | `api/routes/pedidos.py`, `pagos.py` |
+| Gestión | API de empleados, usuarios y roles; ampliación de clientes y menús con permisos por rol | `api/routes/` |
+| Caja y exportaciones | Cierre de caja y descarga en CSV | `api/routes/caja.py`, `exportaciones.py` |
+| Tiempo real | Canal WebSocket autenticado, gestor de conexiones y avisos de pedido pagado, confirmado y finalizado | `api/routes/websocket.py`, `infrastructure/realtime/` |
+| Acceso en la web | Registro, inicio de sesión y sesión según el rol | `web/login.html`, `register.html`, `auth.js` |
+| Operativa en la web | Pedido y pago desde el catálogo, gestión de pedidos del personal y cierre de caja | `web/menus.js`, `pedidos.*`, `cierre-caja.*` |
+| Robustez | Cierre seguro de recursos tras guardar y espera cuando no hay conexiones libres | `database/cleanup.py`, `connection.py` |
+| Calidad | Pruebas unitarias y de integración (flujos, concurrencia y transacciones) e informe de cumplimiento | `tests/`, `scripts/informe_pruebas.py` |
+
+Las rutas de código son relativas a `src/restaurante/`, salvo `tests/` y `scripts/`.
+
+En la revisión `65e203c` pasan 733 pruebas unitarias y 40 de integración, con un 96,6 % de cobertura combinada.
 
 ### Qué ha funcionado bien
-- Pendiente.
+- Se completaron las tres acciones técnicas del sprint 1: permisos por rol, API de pedidos y pagos, y más pruebas con MySQL en la CI.
+- Las pruebas contra MySQL permitieron detectar y corregir fallos reales, como el error al agotarse las conexiones.
+- Entregar cambios acotados mediante PR con la CI como comprobación previa.
 
 ### Qué mejorar
-- Pendiente.
+- **Integración concentrada al final:** 13 de las 14 PR hacia `sprint/2` y sus ramas se integraron los días 16 y 17.
+- **Integración entre capas:** los avisos en tiempo real y la pantalla de pedidos del personal no quedaron conectados hasta el último día.
+- **Revisión entre compañeros:** sigue sin constar ninguna revisión registrada en las PR.
+- **Documentación:** quedó desactualizada respecto al código hasta el cierre.
 
 ### Aprendizajes
-- Pendiente.
+- Una funcionalidad hay que cerrarla de extremo a extremo: base de datos, API, interfaz y pruebas.
+- Probar con la base de datos real descubre problemas que las pruebas con dependencias simuladas no muestran.
+- Actualizar la documentación en la misma PR evita una puesta al día al final.
 
 ### Acciones
 | Acción | Responsable | Fecha | Estado |
 |---|---|---|---|
-| Pendiente | Pendiente | Pendiente | Pendiente |
+| Carrito, historial, perfil y elección del método de pago para el cliente | Equipo | Próxima iteración | Pendiente |
+| Detalle e historial de pedidos para el personal | Equipo | Próxima iteración | Pendiente |
+| Pantallas de administración | Equipo | Próxima iteración | Pendiente |
+| Registro de actividad (logging) completo | Equipo | Próxima iteración | Pendiente |
+| Caché de respuestas | Equipo | Próxima iteración | Pendiente |
+| Despliegue en la nube e integración con servicios externos | Equipo | Próxima iteración | Pendiente |
