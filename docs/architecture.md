@@ -26,6 +26,10 @@ Las rutas llaman a repositorios; no hay una capa de servicios o modelos ORM sepa
 
 El WebSocket autenticado (`/ws`) mantiene conexiones en memoria en un único proceso. El router de pedidos envía los avisos de `infrastructure/realtime/events.py` en segundo plano, después de guardar el pago, la asignación o el cambio de estado; si el envío falla, se registra y la operación se mantiene. La entrega de notificaciones no sustituye la persistencia en MySQL.
 
+## Registro de actividad
+
+`core/logging_config.py` configura el logger `restaurante` (consola y `log/app.log`) y `api/request_logging.py` registra las peticiones y la causa de los errores 500.
+
 ## Estructura de trabajo
 
 Antes de introducir otra capa o tecnología, justificarla dentro de una historia, documentar la decisión en `decisions/ADR.md` y añadir pruebas. No mantener carpetas vacías como arquitectura futura.

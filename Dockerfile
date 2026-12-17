@@ -8,7 +8,8 @@ COPY src ./src
 # Instalación editable: los archivos del frontend (src/restaurante/web) se sirven desde src/.
 RUN pip install --no-cache-dir -e .
 
-RUN useradd --system --no-create-home appuser
+# La carpeta del registro de actividad debe poder escribirla el usuario de la aplicación.
+RUN useradd --system --no-create-home appuser && mkdir log && chown appuser log
 USER appuser
 
 EXPOSE 8000

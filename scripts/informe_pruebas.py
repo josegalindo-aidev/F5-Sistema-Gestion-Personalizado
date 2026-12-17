@@ -1,10 +1,13 @@
-"""Ejecuta las pruebas unitarias y de integración y genera un informe de cumplimiento.
+"""Ejecuta las pruebas unitarias, de integración y JavaScript y genera un informe de cumplimiento.
 
 Uso (desde cualquier carpeta, con el entorno virtual del proyecto activado):
 
     python scripts/informe_pruebas.py                 # MySQL temporal en Docker
     python scripts/informe_pruebas.py --bd entorno    # MySQL configurado en .env
     python scripts/informe_pruebas.py --solo unit     # una sola suite
+
+Las pruebas JavaScript usan Node 22 o posterior; sin él, se ejecutan en Docker.
+No cuentan para la cobertura, que solo mide el código Python.
 
 Genera `informes/informe_pruebas.json` e `informes/informe_pruebas.md`.
 
@@ -31,8 +34,10 @@ from datetime import datetime
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-SUITES = {"unit": "Unitarias", "integration": "Integración"}
+SUITES = {"unit": "Unitarias", "integration": "Integración", "javascript": "JavaScript"}
 IMAGEN_MYSQL = "mysql:8.4"
+IMAGEN_NODE = "node:22-alpine"
+NODE_MINIMO = 22
 CODIGOS_SALIDA = {"CUMPLE": 0, "NO CUMPLE": 1, "INCOMPLETO": 2}
 
 
@@ -46,7 +51,9 @@ class SuiteNoDisponible(Exception):
 
 
 def docker(*args, **opciones):
-    return subprocess.run(["docker", *args], capture_output=True, text=True, **opciones)
+    return subprocess.run(
+        ["docker", *args], capture_output=True, text=True, encoding="utf-8", **opciones
+    )
 
 
 @contextmanager
@@ -212,10 +219,93 @@ def ejecutar_suite(marcador, temporal, entorno):
         raise SuiteNoDisponible(f"pytest terminó con código {proceso.returncode} sin resultados.")
 
     resultado = leer_junit(junit)
-    resultado["codigo_pytest"] = proceso.returncode
+    resultado["codigo"] = proceso.returncode
     resultado["cobertura"] = cobertura_de(temporal, [datos])
 
     return resultado, datos
+
+
+# ------------------------------------------------------------
+# Pruebas JavaScript
+# ------------------------------------------------------------
+
+
+def node_local():
+    """Indica si hay un Node instalado capaz de ejecutar las pruebas."""
+
+    if shutil.which("node") is None:
+        return False
+
+    version = subprocess.run(
+        ["node", "--version"], capture_output=True, text=True, encoding="utf-8"
+    ).stdout
+    principal = version.strip().lstrip("v").split(".")[0]
+
+    return principal.isdigit() and int(principal) >= NODE_MINIMO
+
+
+def orden_node(pruebas):
+    """Construye el comando: con el Node instalado o, si no, con Docker."""
+
+    argumentos = ["node", "--test", "--test-reporter=junit", *pruebas]
+
+    if node_local():
+        return argumentos
+
+    if shutil.which("docker") is None or docker("info").returncode != 0:
+        raise SuiteNoDisponible(f"no hay Node {NODE_MINIMO} o posterior ni Docker disponible")
+
+    # Sin red y con solo lo que leen las pruebas, en modo lectura.
+    montajes = [
+        opcion
+        for carpeta in ("src/restaurante/web", "tests/frontend")
+        for opcion in ("-v", f"{RAIZ / carpeta}:/w/{carpeta}:ro")
+    ]
+
+    return [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        *montajes,
+        "-w",
+        "/w",
+        IMAGEN_NODE,
+        *argumentos,
+    ]
+
+
+def ejecutar_javascript(temporal):
+    """Ejecuta las pruebas de `tests/frontend` con el runner de Node."""
+
+    print(f"\n=== Pruebas: {SUITES['javascript']} ===", flush=True)
+
+    pruebas = sorted(
+        ruta.relative_to(RAIZ).as_posix() for ruta in RAIZ.glob("tests/frontend/*.test.cjs")
+    )
+    junit = temporal / "javascript.xml"
+
+    if pruebas:
+        proceso = subprocess.run(
+            orden_node(pruebas), cwd=RAIZ, capture_output=True, text=True, encoding="utf-8"
+        )
+        salida, codigo = proceso.stdout, proceso.returncode
+    else:
+        # Sin argumentos, Node buscaría pruebas por su cuenta.
+        salida, codigo = "<testsuites/>", 0
+
+    junit.write_text(salida, encoding="utf-8")
+
+    try:
+        resultado = leer_junit(junit)
+    except ET.ParseError as error:
+        raise SuiteNoDisponible(f"Node terminó con código {codigo} sin resultados") from error
+
+    resultado["codigo"] = codigo
+    print(f"{resultado['superadas']} de {resultado['total']} superadas")
+
+    return resultado
 
 
 # ------------------------------------------------------------
@@ -236,10 +326,10 @@ def evaluar(suites, cobertura, minimo):
             motivos.append(f"{nombre}: no ejecutada ({suite['motivo']}).")
         elif suite["total"] == 0:
             motivos.append(f"{nombre}: no se ha encontrado ninguna prueba.")
-        elif suite["superadas"] < suite["total"] or suite["codigo_pytest"] != 0:
+        elif suite["superadas"] < suite["total"] or suite["codigo"] != 0:
             motivos.append(
                 f"{nombre}: {suite['fallidas']} fallidas y {suite['omitidas']} omitidas "
-                f"(pytest terminó con código {suite['codigo_pytest']})."
+                f"(la ejecución terminó con código {suite['codigo']})."
             )
 
     hay_fallos = any("no ejecutada" not in motivo for motivo in motivos)
@@ -276,7 +366,7 @@ def a_markdown(informe):
                     suite["fallidas"],
                     suite["omitidas"],
                     f"{suite['cumplimiento']} %",
-                    f"{suite['cobertura']['total']} %",
+                    f"{suite['cobertura']['total']} %" if "cobertura" in suite else "-",
                 ]
             )
         else:
@@ -328,7 +418,9 @@ def version_del_codigo():
     """Identifica el commit medido y avisa si hay cambios sin confirmar."""
 
     def git(*args):
-        return subprocess.run(["git", *args], cwd=RAIZ, capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["git", *args], cwd=RAIZ, capture_output=True, text=True, encoding="utf-8"
+        ).stdout
 
     commit = git("rev-parse", "--short", "HEAD").strip() or "desconocido"
 
@@ -367,6 +459,10 @@ def main(argv=None):
 
         for marcador in [opciones.solo] if opciones.solo else SUITES:
             try:
+                if marcador == "javascript":
+                    suites[marcador] = ejecutar_javascript(temporal)
+                    continue
+
                 if marcador == "integration" and opciones.bd == "temporal":
                     print("\nPreparando MySQL temporal...", flush=True)
 

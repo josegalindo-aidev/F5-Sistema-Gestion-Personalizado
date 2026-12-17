@@ -2,13 +2,12 @@
 # 🚀 Sistema de Gestión Personalizado
 
 **Solución de software para digitalizar y optimizar la gestión de pequeños y medianos negocios.**
-Las indicaciones del ejercicio se encuentran bajo el siguiente enlace
-https://github.com/Factoria-F5-madrid/IA-Project-CRUD
+Proyecto basado en el [enunciado del ejercicio](https://github.com/Factoria-F5-madrid/IA-Project-CRUD), aplicado a la gestión de un restaurante.
 
-![Estado](https://img.shields.io/badge/Estado-En%20desarrollo-yellow)
+![Estado](https://img.shields.io/badge/Versión-Sprint%202-blue)
 ![Metodología](https://img.shields.io/badge/Metodología-TDD%20%7C%20Agile-green)
 
-Stack acordado: Python, FastAPI y MySQL. Cada integrante ejecuta MySQL en local; el repositorio comparte el esquema y datos de ejemplo, nunca credenciales.
+Stack: Python, FastAPI y MySQL. Cada integrante usa su propia base de datos local; el repositorio comparte el esquema y los datos de ejemplo, nunca credenciales.
 
 ---
 
@@ -32,11 +31,9 @@ Stack acordado: Python, FastAPI y MySQL. Cada integrante ejecuta MySQL en local;
 
 ## 1. Descripción del proyecto
 
-Sistema de Gestión Personalizado es un proyecto de desarrollo de software orientado a facilitar la digitalización y gestión de pequeños y medianos negocios.
+Sistema de Gestión Personalizado facilita la digitalización y gestión de pequeños y medianos negocios. Esta versión lo aplica a un restaurante: carta y menús, clientes, empleados, pedidos, pagos simulados y cierre de caja.
 
-El objetivo es construir una aplicación que permita centralizar información, organizar procesos de negocio y mejorar la eficiencia de las operaciones mediante una solución tecnológica adaptada a los requisitos que se definan con el equipo.
-
-El proyecto se desarrollará aplicando buenas prácticas de ingeniería de software, una arquitectura mantenible, pruebas automatizadas y una metodología de trabajo ágil.
+El proyecto se ha desarrollado con una arquitectura mantenible, pruebas automatizadas, integración continua y una metodología de trabajo ágil.
 
 ## 2. Problema que resuelve
 
@@ -48,14 +45,14 @@ Muchos pequeños y medianos negocios gestionan sus operaciones mediante herramie
 - Falta de centralización de la información.
 - Dificultades para consultar y gestionar los datos del negocio.
 
-El proyecto pretende abordar estas necesidades mediante una solución centralizada. El alcance concreto se establecerá a partir de los requisitos y las historias de usuario acordadas.
+El proyecto aborda estas necesidades mediante una solución centralizada.
 
 ## 3. Objetivos y funcionalidades
 
 ### Objetivos principales
 
 - Centralizar la información relevante para el negocio.
-- Digitalizar los procesos de gestión que se prioricen.
+- Digitalizar los procesos de gestión prioritarios.
 - Facilitar el acceso, consulta y mantenimiento de los datos.
 - Construir una solución modular y mantenible.
 - Garantizar la calidad mediante pruebas automatizadas.
@@ -65,14 +62,14 @@ El proyecto pretende abordar estas necesidades mediante una solución centraliza
 
 | Área | Qué hace |
 |---|---|
-| Platos y menús | Consulta con filtros y paginación; alta, cambio y baja por la API (administrador). |
+| Platos y menús | Menús activos de consulta pública; platos visibles para el personal, con filtros y paginación; alta, cambio y baja por la API (administrador). |
 | Clientes, empleados y usuarios | Registro público de clientes; gestión según permisos. |
 | Acceso | Inicio de sesión con JWT, contraseñas con Argon2id y roles `cliente`, `empleado` y `admin`. |
 | Pedidos y pagos | Crear, pagar (simulado), cancelar, reclamar y finalizar. |
 | Caja y exportaciones | Cierre de caja y descarga en CSV. |
 | Tiempo real | Avisos por WebSocket al personal y al cliente. |
 
-Pantallas en `/web/`: inicio, registro, inicio de sesión, platos, menús (desde donde el cliente pide y paga), gestión de pedidos del personal y cierre de caja. La administración de platos, menús, clientes y empleados se hace por la API (`/docs`).
+Pantallas en `/web/`: inicio, registro, inicio de sesión, platos (personal), menús (desde donde el cliente pide y paga), gestión de pedidos del personal y cierre de caja. La administración de platos, menús, clientes y empleados se hace por la API (`/docs`).
 
 ## 4. Arquitectura del sistema
 
@@ -173,13 +170,31 @@ Los clientes se registran solos en `/web/register.html`.
 
 El tiempo real solo admite los orígenes `http://127.0.0.1:8000` y `http://localhost:8000`.
 
+### Registro de actividad
+
+La aplicación escribe en la consola y en `log/app.log`: cada petición (método, ruta, código y duración) y la causa de los errores del servidor. No registra cuerpos, parámetros de consulta ni tokens. El archivo rota al llegar a 1 MB y conserva tres copias. `LOG_LEVEL` y `LOG_DIR` se configuran en `.env`.
+
+Con Docker, el archivo está dentro del contenedor:
+
+```bash
+docker compose exec app cat log/app.log
+```
+
 ## 9. Pruebas y calidad
 
 ```bash
 python scripts/informe_pruebas.py
 ```
 
-El informe ejecuta las pruebas unitarias y de integración (contra un MySQL desechable en Docker), calcula la cobertura y da un veredicto. La cobertura mínima es del 90 %.
+El informe ejecuta las pruebas unitarias, de integración (contra un MySQL desechable en Docker) y de JavaScript, calcula la cobertura del código Python y da un veredicto. La cobertura mínima es del 90 %.
+
+Las pruebas unitarias se pueden ejecutar sin base de datos:
+
+```bash
+python -m pytest -m unit
+```
+
+Calidad del código:
 
 ```bash
 ruff check .
@@ -189,7 +204,7 @@ ruff check .
 ruff format --check .
 ```
 
-La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` y `sprint/2`. Más en [docs/testing.md](docs/testing.md).
+La CI ejecuta calidad, pruebas JavaScript e integración en cada push y PR hacia `main`, `sprint/1` y `sprint/2`. Más en [docs/testing.md](docs/testing.md).
 
 ## 10. Documentación
 
@@ -207,23 +222,23 @@ La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` 
 | [docs/workflow.md](docs/workflow.md) | Ramas y PR. |
 | [docs/decisions/](docs/decisions/) | Decisiones técnicas (ADR). |
 | [docs/retrospective.md](docs/retrospective.md) | Retrospectiva del equipo. |
+| [docs/historias-de-usuario.md](docs/historias-de-usuario.md) | Historias de usuario y criterios de aceptación. |
+| [docs/NIVEL_CUMPLIMIENTO.md](docs/NIVEL_CUMPLIMIENTO.md) | Cumplimiento de los niveles del ejercicio. |
 
 ## 11. Equipo de desarrollo
 
 | Integrante | GitHub | Responsabilidad |
 |---|---|---|
-| Yang | [ZhouYangYang1519](https://github.com/ZhouYangYang1519) | Pendiente |
-| Marco | [marcosadhwani](https://github.com/marcosadhwani) | Pendiente |
-| Integrante 3 | Pendiente | Pendiente |
-| Jose | [josegalindo-aidev](https://github.com/josegalindo-aidev) | Pendiente |
-
-Las responsabilidades se definirán de forma colaborativa y podrán evolucionar durante el proyecto.
+| Yang | [ZhouYangYang1519](https://github.com/ZhouYangYang1519) | Backend |
+| Marco | [marcosadhwani](https://github.com/marcosadhwani) | API |
+| Ahmed Eltayeb | [ato883](https://github.com/ato883) | Frontend |
+| Jose | [josegalindo-aidev](https://github.com/josegalindo-aidev) | Frontend y pruebas |
 
 ## 12. Metodología de trabajo
 
-El equipo trabajará siguiendo principios ágiles, con un enfoque iterativo e incremental. La planificación y priorización se gestionarán mediante un backlog y un tablero de trabajo compartido.
+El equipo trabaja con principios ágiles, de forma iterativa e incremental. La planificación y la priorización se gestionan mediante un backlog y un [tablero Kanban compartido](https://github.com/users/josegalindo-aidev/projects/2/views/1).
 
-### Flujo de trabajo propuesto
+### Flujo de trabajo
 
 1. Seleccionar una historia de usuario priorizada.
 2. Crear una rama de trabajo a partir de la rama del sprint activo (ahora `sprint/2`).
@@ -237,18 +252,18 @@ El equipo trabajará siguiendo principios ágiles, con un enfoque iterativo e in
 
 ### Convención de ramas
 
-Se propone utilizar los siguientes prefijos:
+Se utilizan los siguientes prefijos:
 
 - `feature/<issue>-<descripcion>`: nuevas funcionalidades.
 - `fix/<issue>-<descripcion>`: correcciones.
 - `test/<issue>-<descripcion>`: pruebas.
 - `docs/<issue>-<descripcion>`: documentación.
 
-Los nombres deberán utilizar minúsculas, números y guiones, evitando espacios y caracteres especiales.
+Los nombres usan minúsculas, números y guiones, evitando espacios y caracteres especiales.
 
 ### Convención de commits
 
-Se propone utilizar *Conventional Commits:*
+Se utiliza *Conventional Commits*:
 
 - `feat:` nuevas funcionalidades.
 - `fix:` correcciones.
@@ -274,15 +289,14 @@ Se propone utilizar *Conventional Commits:*
 | 2. Diseño de arquitectura y datos | Completada |
 | 3. Desarrollo | Completado el alcance descrito en «Funcionalidades» |
 | 4. Integración y validación | Completada: pruebas unitarias y de integración en CI |
-| 5. Entrega | En curso |
+| 5. Entrega | Completada |
+
+Cumplimiento del enunciado: nivel Medio completo; en el Esencial falta hacer público el tablero y en el Avanzado, la caché. Detalle en [docs/NIVEL_CUMPLIMIENTO.md](docs/NIVEL_CUMPLIMIENTO.md).
 
 ### Pendiente para próximas iteraciones
 
-- Carrito, historial de pedidos y perfil del cliente, y elección del método de pago en la interfaz.
-- Detalle e historial de pedidos para el personal.
-- Pantallas de administración de platos, menús, clientes y empleados.
-- Registro de actividad (logging) completo: hoy solo se registran algunos fallos.
-- Caché de respuestas.
+- Pantallas de cliente (carrito, historial, perfil y método de pago), de personal (detalle e historial de pedidos) y de administración ([#43](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/issues/43)).
+- Caché de respuestas ([#42](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/issues/42)).
 - Despliegue en la nube e integración con servicios externos.
 
 ---

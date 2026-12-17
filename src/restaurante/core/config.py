@@ -9,9 +9,17 @@ load_dotenv(interpolate=False)
 APP_NAME = "Sistema de Gestión Personalizado"
 DEFAULT_ENVIRONMENT = "development"
 DEFAULT_LOG_LEVEL = "INFO"
+DEFAULT_LOG_DIR = "log"
 
 
 class Settings:
+    # ========================================================
+    # REGISTRO DE ACTIVIDAD
+    # ========================================================
+
+    LOG_LEVEL = os.getenv("LOG_LEVEL", DEFAULT_LOG_LEVEL)
+    LOG_DIR = os.getenv("LOG_DIR", DEFAULT_LOG_DIR)
+
     # ========================================================
     # CONFIGURACIÓN DE BASE DE DATOS
     # ========================================================
