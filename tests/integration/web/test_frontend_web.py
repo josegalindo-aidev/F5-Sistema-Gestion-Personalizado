@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -52,3 +54,33 @@ def test_web_conserva_la_pagina_y_recursos_de_platos(client):
     ):
         respuesta_recurso = client.get(recurso)
         assert respuesta_recurso.status_code == 200
+
+
+@pytest.mark.parametrize("pagina", ["", "platos.html", "menus.html", "cierre-caja.html"])
+def test_web_enlaza_gestion_de_pedidos_solo_para_el_personal(client, pagina):
+    response = client.get(f"/web/{pagina}")
+
+    assert response.status_code == 200
+    assert re.search(
+        r'href="/web/pedidos\.html"[^>]*data-roles="empleado admin" hidden', response.text
+    )
+
+
+def test_web_gestion_de_pedidos_usa_la_sesion_iniciada(client):
+    response = client.get("/web/pedidos.html")
+
+    assert response.status_code == 200
+    assert "<h1>Gestión de pedidos</h1>" in response.text
+    assert 'src="/web/auth.js"' in response.text
+    assert 'type="password"' not in response.text
+
+    for recurso in ("/web/pedidos.js", "/web/websocket.js", "/web/auth.js"):
+        assert client.get(recurso).status_code == 200
+
+
+def test_web_mantiene_el_panel_de_pruebas_sin_enlaces(client):
+    assert client.get("/web/demo_websocket.html").status_code == 200
+    assert client.get("/web/demo_websocket.js").status_code == 200
+
+    for pagina in ("", "platos.html", "menus.html", "cierre-caja.html", "pedidos.html"):
+        assert "demo_websocket" not in client.get(f"/web/{pagina}").text

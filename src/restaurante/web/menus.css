@@ -54,3 +54,5 @@
     overflow-wrap: anywhere;
     margin: 0;
 }
+/* Tablas de gestión de pedidos en pantallas estrechas */
+@media (max-width: 600px) { .menus-main .resultados { padding: 12px; } .menus-main .resultados th, .menus-main .resultados td { padding: 8px 6px; } .menus-main .resultados button { padding: 8px; } }

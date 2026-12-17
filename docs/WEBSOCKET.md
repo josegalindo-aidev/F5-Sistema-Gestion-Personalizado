@@ -10,7 +10,9 @@ El canal en tiempo real reutiliza la identidad JWT y distribuye avisos de pedido
 | `src/restaurante/infrastructure/realtime/manager.py` | Conexiones activas de personal y grupos de clientes en memoria. |
 | `src/restaurante/infrastructure/realtime/events.py` | Mensajes de evento y selección de destinatario. |
 | `src/restaurante/web/websocket.js` | Cliente WebSocket reutilizable. |
-| `src/restaurante/web/demo_websocket.*`, `scripts/demo_websocket.py` | Demostración local. |
+| `src/restaurante/web/demo_websocket.*` | Panel aislado para probar la comunicación en tiempo real. No está enlazado: se abre en `/web/demo_websocket.html`, con su propio inicio de sesión, y opera sobre los datos reales. |
+| `scripts/demo_websocket.py` | Demostración local de eventos simulados. |
+| `src/restaurante/web/pedidos.*` | Gestión de pedidos del personal, con avisos en tiempo real. |
 
 ## Conexión y mensajes
 
