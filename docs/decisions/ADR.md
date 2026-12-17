@@ -7,9 +7,9 @@ Registrar decisiones técnicas relevantes con contexto, opciones, decisión, con
 
 # ADR-0001: Selección del stack tecnológico
 
-- Estado: Aceptado en el proyecto; fecha y decisores originales por confirmar por el equipo.
-- Fecha de registro: pendiente de confirmar (no inventar la fecha de la decisión).
-- Decisores: equipo.
+- Estado: Aceptado.
+- Fecha de la decisión: 26 de noviembre de 2026.
+- Decisores: decisión conjunta del equipo (Yang, Ahmed, Marco y Jose).
 
 ## Contexto
 
@@ -30,5 +30,3 @@ FastAPI + MySQL + `mysql-connector-python`, SQL parametrizado desde repositorios
 - El equipo debe mantener compatibilidad de `schema.sql` y `seed.sql` y acordar migraciones SQL incrementales cuando cambie el esquema.
 - Las pruebas de integración que usan MySQL requieren una instancia local preparada.
 - Incorporar un ORM, migrador o cambiar de motor requiere una nueva decisión, actualización de dependencias y migración documentada.
-
-El equipo debe confirmar la fecha y las personas que aprobaron originalmente el stack y completar esos datos sin alterar la decisión vigente.
