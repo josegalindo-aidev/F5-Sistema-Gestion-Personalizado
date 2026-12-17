@@ -53,6 +53,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: restaurante
