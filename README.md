@@ -222,6 +222,8 @@ La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` 
 | [docs/workflow.md](docs/workflow.md) | Ramas y PR. |
 | [docs/decisions/](docs/decisions/) | Decisiones técnicas (ADR). |
 | [docs/retrospective.md](docs/retrospective.md) | Retrospectiva del equipo. |
+| [docs/historias-de-usuario.md](docs/historias-de-usuario.md) | Historias de usuario y criterios de aceptación. |
+| [docs/NIVEL_CUMPLIMIENTO.md](docs/NIVEL_CUMPLIMIENTO.md) | Cumplimiento de los niveles del ejercicio. |
 
 ## 11. Equipo de desarrollo
 
@@ -288,6 +290,8 @@ Se utiliza *Conventional Commits*:
 | 3. Desarrollo | Completado el alcance descrito en «Funcionalidades» |
 | 4. Integración y validación | Completada: pruebas unitarias y de integración en CI |
 | 5. Entrega | Completada |
+
+Cumplimiento del enunciado: nivel Medio completo; en el Esencial falta hacer público el tablero y en el Avanzado, la caché. Detalle en [docs/NIVEL_CUMPLIMIENTO.md](docs/NIVEL_CUMPLIMIENTO.md).
 
 ### Pendiente para próximas iteraciones
 
