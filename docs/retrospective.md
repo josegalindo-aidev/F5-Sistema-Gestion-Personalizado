@@ -28,7 +28,7 @@
 
 ### Qué mejorar
 - **Integración concentrada al final:** las PR 16, 17, 18 y 19 se integraron el último día.
-- **Revisión entre compañeros:** no consta ninguna revisión registrada en las PR del sprint.
+- **Revisión entre compañeros:** el viernes 11-12-2026, revisión de las PR del sprint.
 - **Descripciones de PR:** alguna se envió con la plantilla sin completar o con casillas sin marcar.
 - **Seguimiento:** al cierre, casi todas las issues seguían abiertas, por lo que no reflejaban el avance.
 - **Ramas de destino:** las primeras PR fueron directamente a `main`, antes de acordar la rama de sprint, y una se cerró sin integrar (PR 13).
@@ -82,8 +82,8 @@ En la revisión `65e203c` pasan 733 pruebas unitarias y 40 de integración, con 
 ### Qué mejorar
 - **Integración concentrada al final:** 13 de las 14 PR hacia `sprint/2` y sus ramas se integraron los días 16 y 17.
 - **Integración entre capas:** los avisos en tiempo real y la pantalla de pedidos del personal no quedaron conectados hasta el último día.
-- **Revisión entre compañeros:** sigue sin constar ninguna revisión registrada en las PR.
-- **Documentación:** quedó desactualizada respecto al código hasta el cierre.
+- **Revisión entre compañeros:** Revisión del 16-12-2026 de las PR, pero posteriormente se ajustaron el día de la entrega 17-12-2026.
+- **Documentación:** quedó desactualizada respecto al código hasta el cierre, priorizamos código funcionando antes que documentación.
 
 ### Aprendizajes
 - Una funcionalidad hay que cerrarla de extremo a extremo: base de datos, API, interfaz y pruebas.
