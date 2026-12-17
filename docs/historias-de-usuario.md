@@ -76,7 +76,7 @@ Como desarrollador, quiero pruebas automatizadas y un informe de cobertura para 
 ### HU-11 · Preparar el entorno (tarjeta 38)
 Como desarrollador, quiero levantar la aplicación y su base de datos con un solo comando para empezar a trabajar rápido.
 
-- [x] `docker compose up --build` arranca la base de datos y la aplicación.
+- [ ] Un solo comando arranca la base de datos y la aplicación (fuera de esta entrega).
 - [x] Las pruebas usan una base de datos desechable.
 
 ### HU-12 · Registrar la actividad (tarjeta 41)

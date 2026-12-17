@@ -1,3 +1,0 @@
-# Hace que schema.sql y seed.sql se carguen en UTF-8 (acentos y ñ).
-[client]
-default-character-set=utf8mb4

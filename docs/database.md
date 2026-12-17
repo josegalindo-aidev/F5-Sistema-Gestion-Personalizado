@@ -27,7 +27,7 @@ El seed crea los roles, pero ninguna cuenta. Tras instalar la base, crea el prim
 python -c "from getpass import getpass; from restaurante.repositories.empleados import registrar_empleado; print(registrar_empleado(input('Nombre: '), input('Apellido: '), input('Email: '), getpass('Contraseña (15-128 caracteres): '), rol='admin'))"
 ```
 
-Con Docker Compose, antepón `docker compose exec app`. La contraseña se pide sin mostrarse y se guarda cifrada con Argon2id. El resto de empleados y administradores los crea un administrador con `POST /empleados`.
+La contraseña se pide sin mostrarse y se guarda cifrada con Argon2id. El resto de empleados y administradores los crea un administrador con `POST /empleados`.
 
 ## Evolución del esquema
 

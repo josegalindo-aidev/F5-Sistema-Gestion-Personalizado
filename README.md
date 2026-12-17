@@ -84,7 +84,6 @@ FastAPI sirve la API REST, el canal WebSocket y la interfaz web estática. Las r
 | Base de datos | MySQL 8.4 |
 | Acceso a datos | `mysql-connector-python` |
 | Interfaz | HTML, CSS y JavaScript |
-| Entorno local | Docker Compose (opcional) |
 | Pruebas | pytest |
 | Calidad | Ruff y GitHub Actions |
 
@@ -111,23 +110,13 @@ Copia `.env.example` a `.env` (`cp .env.example .env`; en PowerShell, `Copy-Item
 | Variable | Valor |
 |---|---|
 | `DB_HOST`, `DB_PORT` | Dónde escucha MySQL (`localhost`, `3306`). |
-| `DB_USER`, `DB_PASSWORD` | Usuario de la aplicación. Con Docker no puede ser `root`. |
+| `DB_USER`, `DB_PASSWORD` | Usuario de la aplicación. |
 | `DB_NAME` | `restaurante`. |
 | `JWT_SECRET_KEY` | Obligatoria. Se genera con `python -c "import secrets; print(secrets.token_hex(32))"`. |
 
 El archivo `.env` es privado y no se sube al repositorio.
 
-### Opción A: Docker
-
-Solo requiere Docker Desktop. Levanta MySQL con el esquema y los datos de ejemplo, y la aplicación:
-
-```bash
-docker compose up --build
-```
-
-Más detalles en [docs/docker.md](docs/docker.md).
-
-### Opción B: entorno local
+### Entorno local
 
 Requiere Python 3.11 o superior y MySQL Server.
 
@@ -149,13 +138,7 @@ python -m uvicorn restaurante.main:app --reload
 
 ### Crear el primer administrador
 
-Los datos de ejemplo no incluyen ninguna cuenta y la API solo permite crear empleados a un administrador. El primero se crea una vez, desde la terminal. Con Docker, con la aplicación levantada:
-
-```bash
-docker compose exec app python -c "from getpass import getpass; from restaurante.repositories.empleados import registrar_empleado; print(registrar_empleado(input('Nombre: '), input('Apellido: '), input('Email: '), getpass('Contraseña (15-128 caracteres): '), rol='admin'))"
-```
-
-En el entorno local:
+Los datos de ejemplo no incluyen ninguna cuenta y la API solo permite crear empleados a un administrador. El primero se crea una vez, desde la terminal:
 
 ```bash
 python -c "from getpass import getpass; from restaurante.repositories.empleados import registrar_empleado; print(registrar_empleado(input('Nombre: '), input('Apellido: '), input('Email: '), getpass('Contraseña (15-128 caracteres): '), rol='admin'))"
@@ -173,12 +156,6 @@ El tiempo real solo admite los orígenes `http://127.0.0.1:8000` y `http://local
 ### Registro de actividad
 
 La aplicación escribe en la consola y en `log/app.log`: cada petición (método, ruta, código y duración) y la causa de los errores del servidor. No registra cuerpos, parámetros de consulta ni tokens. El archivo rota al llegar a 1 MB y conserva tres copias. `LOG_LEVEL` y `LOG_DIR` se configuran en `.env`.
-
-Con Docker, el archivo está dentro del contenedor:
-
-```bash
-docker compose exec app cat log/app.log
-```
 
 ## 9. Pruebas y calidad
 
@@ -214,7 +191,6 @@ La CI ejecuta calidad, pruebas JavaScript e integración en cada push y PR hacia
 | [docs/architecture.md](docs/architecture.md) | Componentes y límites. |
 | [docs/api.md](docs/api.md) | Resumen de la API; el contrato está en `/docs`. |
 | [docs/database.md](docs/database.md) | Base de datos y primer administrador. |
-| [docs/docker.md](docs/docker.md) | Entorno con Docker Compose. |
 | [docs/authentication-frontend.md](docs/authentication-frontend.md) | Sesión y permisos en la interfaz. |
 | [docs/WEBSOCKET.md](docs/WEBSOCKET.md) | Avisos en tiempo real. |
 | [docs/testing.md](docs/testing.md) | Pruebas. |
