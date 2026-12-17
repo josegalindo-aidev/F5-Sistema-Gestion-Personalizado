@@ -17,7 +17,7 @@
 
     const descriptions = {
       cliente: "Descubre los menús disponibles del restaurante.",
-      empleado: "Consulta los menús y platos del restaurante.",
+      empleado: "Atiende los pedidos y consulta los menús y platos.",
       admin: "Gestiona el restaurante y consulta el cierre de caja.",
     };
 
