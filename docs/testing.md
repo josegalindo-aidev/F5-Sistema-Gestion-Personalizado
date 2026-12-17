@@ -34,7 +34,7 @@ Sin Node instalado, con Docker:
 docker run --rm --network none -v "$PWD:/w:ro" -w /w node:22-alpine sh -c "node --test tests/frontend/*.test.cjs"
 ```
 
-Para obtener un informe conjunto de ambas suites, con veredicto y cobertura, usa `python scripts/informe_pruebas.py` (ver `scripts/README.md`).
+Para obtener un informe conjunto de las tres suites, con veredicto y cobertura, usa `python scripts/informe_pruebas.py` (ver `scripts/README.md`).
 
 ## Procesos de negocio contra MySQL
 

@@ -75,13 +75,14 @@ Las rutas de código son relativas a `src/restaurante/`, salvo `tests/` y `scrip
 
 ### Resultado de las pruebas
 
-Último informe de pruebas del sprint (commit `3cc49a4`, 17 de diciembre de 2026): **CUMPLE**.
+Último informe de pruebas del sprint (commit `1cf1d58`, 17 de diciembre de 2026): **CUMPLE**.
 
 | Suite | Superadas | Cobertura |
 |---|---|---|
-| Unitarias | 741 de 741 | 95,9 % |
+| Unitarias | 750 de 750 | 95,9 % |
 | Integración | 40 de 40 | 69,2 % |
-| Combinada (mínimo 90 %) | 781 de 781 | 96,7 % |
+| Combinada (mínimo 90 %) | 790 de 790 | 96,7 % |
+| JavaScript | 4 de 4 | No se mide |
 
 ### Qué ha funcionado bien
 - Se completaron las tres acciones técnicas del sprint 1: permisos por rol, API de pedidos y pagos, y más pruebas con MySQL en la CI.

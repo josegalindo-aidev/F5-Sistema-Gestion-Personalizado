@@ -186,7 +186,7 @@ docker compose exec app cat log/app.log
 python scripts/informe_pruebas.py
 ```
 
-El informe ejecuta las pruebas unitarias y de integración (contra un MySQL desechable en Docker), calcula la cobertura y da un veredicto. La cobertura mínima es del 90 %.
+El informe ejecuta las pruebas unitarias, de integración (contra un MySQL desechable en Docker) y de JavaScript, calcula la cobertura del código Python y da un veredicto. La cobertura mínima es del 90 %.
 
 Las pruebas unitarias se pueden ejecutar sin base de datos:
 

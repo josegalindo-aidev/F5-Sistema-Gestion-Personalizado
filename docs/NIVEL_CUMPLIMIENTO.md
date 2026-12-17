@@ -61,6 +61,6 @@ Requisitos del [enunciado del ejercicio](https://github.com/Factoria-F5-madrid/I
 | Diagrama ER | ✅ | [Diagrama](diseño_Diagrama_ER_versión_final.jpg) |
 | Repositorio con el código | ✅ | GitHub |
 | Documentación de la API | ✅ | Swagger en `/docs` y [resumen](api.md) |
-| Suite de pruebas completa y pasando | ✅ | 741 unitarias y 40 de integración; 96,7 % de cobertura combinada |
+| Suite de pruebas completa y pasando | ✅ | 750 unitarias, 40 de integración y 4 de JavaScript; 96,7 % de cobertura combinada |
 | Retrospectiva | ✅ | [Retrospectivas](retrospective.md) |
 | Tablero Kanban con historias de usuario | ⚠️ | Acceso restringido |
