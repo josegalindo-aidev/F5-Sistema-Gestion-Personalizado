@@ -22,7 +22,17 @@ ruff check .
 ruff format --check .
 ```
 
-La suite completa puede intentar conectarse a MySQL en integración. La cobertura combinada de líneas y ramas debe ser al menos del 90 % (`fail_under` en `pyproject.toml`); el comando con `--cov` falla por debajo, también si se ejecuta solo una parte de las pruebas. No publiques números de tests/cobertura en documentación permanente sin indicar commit y comando ejecutado. Los tests JavaScript requieren su propio runner; no se ejecutan con pytest.
+La suite completa puede intentar conectarse a MySQL en integración. La cobertura combinada de líneas y ramas debe ser al menos del 90 % (`fail_under` en `pyproject.toml`); el comando con `--cov` falla por debajo, también si se ejecuta solo una parte de las pruebas. No publiques números de tests/cobertura en documentación permanente sin indicar commit y comando ejecutado. Los tests JavaScript de `tests/frontend/` no se ejecutan con pytest: usan el runner de Node 22 y la CI los lanza en el job `frontend`.
+
+```bash
+node --test tests/frontend/*.test.cjs
+```
+
+Sin Node instalado, con Docker:
+
+```bash
+docker run --rm --network none -v "$PWD:/w:ro" -w /w node:22-alpine sh -c "node --test tests/frontend/*.test.cjs"
+```
 
 Para obtener un informe conjunto de ambas suites, con veredicto y cobertura, usa `python scripts/informe_pruebas.py` (ver `scripts/README.md`).
 

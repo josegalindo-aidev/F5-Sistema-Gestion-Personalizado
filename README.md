@@ -204,7 +204,7 @@ ruff check .
 ruff format --check .
 ```
 
-La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` y `sprint/2`. Más en [docs/testing.md](docs/testing.md).
+La CI ejecuta calidad, pruebas JavaScript e integración en cada push y PR hacia `main`, `sprint/1` y `sprint/2`. Más en [docs/testing.md](docs/testing.md).
 
 ## 10. Documentación
 
