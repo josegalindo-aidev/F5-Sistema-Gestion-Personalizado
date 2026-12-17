@@ -19,7 +19,7 @@ Este índice distingue documentación operativa del estado integrado en `sprint/
 - [ADR](decisions/ADR.md): decisión de stack actual; fecha y decisores originales por confirmar.
 - [Distribución de responsabilidades](decisions/Distribucion_responsabilidades.md): áreas genéricas; nombres por acordar por sprint.
 - [Guía de inicio y menús](decisions/Guia_frontend_inicio_navegacion_menus.md): decisión histórica de Sprint 1, con enlace a documentación actual.
-- [Retrospectiva](retrospective.md): plantilla a completar por el equipo tras cada sprint.
+- [Retrospectiva](retrospective.md): borrador del sprint 1, pendiente de validar, y plantilla del sprint 2.
 
 ## Visión, propuestas y material histórico
 
