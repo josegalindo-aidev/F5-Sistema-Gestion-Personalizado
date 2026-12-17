@@ -63,193 +63,150 @@ El proyecto pretende abordar estas necesidades mediante una solución centraliza
 
 ### Funcionalidades
 
-El alcance del sprint se concreta en sus historias de usuario. El sistema gestiona platos, menus, clientes, empleados, usuarios, pedidos y pagos.
+| Área | Qué hace |
+|---|---|
+| Platos y menús | Consulta con filtros y paginación; alta, cambio y baja por la API (administrador). |
+| Clientes, empleados y usuarios | Registro público de clientes; gestión según permisos. |
+| Acceso | Inicio de sesión con JWT, contraseñas con Argon2id y roles `cliente`, `empleado` y `admin`. |
+| Pedidos y pagos | Crear, pagar (simulado), cancelar, reclamar y finalizar. |
+| Caja y exportaciones | Cierre de caja y descarga en CSV. |
+| Tiempo real | Avisos por WebSocket al personal y al cliente. |
+
+Pantallas en `/web/`: inicio, registro, inicio de sesión, platos, menús (desde donde el cliente pide y paga), gestión de pedidos del personal y cierre de caja. La administración de platos, menús, clientes y empleados se hace por la API (`/docs`).
 
 ## 4. Arquitectura del sistema
 
-El proyecto usa FastAPI, MySQL y SQL parametrizado con `mysql-connector-python`. El codigo vive en `src/restaurante/` y se organiza en rutas API, configuracion y excepciones comunes, conexion a la base de datos, repositorios CRUD e interfaz web estatica. Las capas adicionales se crearan cuando una funcionalidad las necesite.
+FastAPI sirve la API REST, el canal WebSocket y la interfaz web estática. Las rutas llaman a repositorios que ejecutan SQL parametrizado contra MySQL. El código vive en `src/restaurante/`. Detalle en [docs/architecture.md](docs/architecture.md).
 
-## 5. Tecnologias
+## 5. Tecnologías
 
-| Area | Decision |
+| Área | Decisión |
 |---|---|
 | Lenguaje | Python 3.11+ |
 | API | FastAPI |
-| Base de datos | MySQL local por integrante |
+| Base de datos | MySQL 8.4 |
 | Acceso a datos | `mysql-connector-python` |
-| Esquema y datos de ejemplo | `database/schema.sql` y `database/seed.sql` |
+| Interfaz | HTML, CSS y JavaScript |
+| Entorno local | Docker Compose (opcional) |
 | Pruebas | pytest |
 | Calidad | Ruff y GitHub Actions |
 
-## 6. Modelo entidad-relacion
+## 6. Modelo entidad-relación
 
-El esquema fisico esta en `database/schema.sql`; los datos iniciales, en `database/seed.sql`. El repositorio incluye el modelo editable de MySQL Workbench y diagramas en `docs/`. Consulta `docs/database.md` para crear la base local.
+Nueve tablas: `roles`, `empleados`, `clientes`, `usuarios`, `platos`, `menus`, `pedidos`, `pedido_menu` y `pagos`.
+
+![Diagrama entidad-relación](docs/diseño_Diagrama_ER_versión_final.jpg)
+
+El esquema ejecutable es `database/schema.sql` y los datos de ejemplo, `database/seed.sql`. El modelo editable de MySQL Workbench es `database/restaurante.mwb`.
+
 ## 7. Instalación y configuración
-
-### Requisitos previos
-
-- Git.
-- Python 3.11 o superior (entorno validado con Python 3.13).
-- MySQL Server.
-- MySQL Workbench (opcional).
-
-### Clonar el repositorio
 
 ```bash
 git clone https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado.git
+```
+
+```bash
 cd F5-Sistema-Gestion-Personalizado
 ```
 
-### Crear el entorno virtual
+Copia `.env.example` a `.env` (`cp .env.example .env`; en PowerShell, `Copy-Item .env.example .env`) y completa:
+
+| Variable | Valor |
+|---|---|
+| `DB_HOST`, `DB_PORT` | Dónde escucha MySQL (`localhost`, `3306`). |
+| `DB_USER`, `DB_PASSWORD` | Usuario de la aplicación. Con Docker no puede ser `root`. |
+| `DB_NAME` | `restaurante`. |
+| `JWT_SECRET_KEY` | Obligatoria. Se genera con `python -c "import secrets; print(secrets.token_hex(32))"`. |
+
+El archivo `.env` es privado y no se sube al repositorio.
+
+### Opción A: Docker
+
+Solo requiere Docker Desktop. Levanta MySQL con el esquema y los datos de ejemplo, y la aplicación:
+
+```bash
+docker compose up --build
+```
+
+Más detalles en [docs/docker.md](docs/docker.md).
+
+### Opción B: entorno local
+
+Requiere Python 3.11 o superior y MySQL Server.
 
 ```bash
 python -m venv .venv
 ```
 
-Activación en Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Activación en Git Bash (Windows):
-
-```bash
-source .venv/Scripts/activate
-```
-
-### Instalar el proyecto y sus dependencias
+Actívalo con `source .venv/bin/activate` (macOS y Linux), `source .venv/Scripts/activate` (Git Bash) o `.\.venv\Scripts\Activate.ps1` (PowerShell) e instala:
 
 ```bash
 python -m pip install -e ".[dev]"
 ```
 
-La instalación en modo editable permite importar los módulos del paquete `restaurante` sin configurar manualmente `PYTHONPATH`.
-
-Las dependencias también se encuentran documentadas en `requirements.txt`.
-
-### Configurar las variables de entorno
-
-En Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-En Git Bash:
-
-```bash
-cp .env.example .env
-```
-
-Completar el archivo `.env` con las credenciales locales de MySQL:
-
-- `DB_HOST`
-- `DB_PORT`
-- `DB_USER`
-- `DB_PASSWORD`
-- `DB_NAME`
-
-El archivo `.env` es privado y no debe subirse al repositorio.
-
-### Inicializar la base de datos
-
-Para una instalación nueva, revisar y ejecutar los siguientes scripts en MySQL:
-
-1. `database/schema.sql`
-2. `database/seed.sql`
-
-Si la base de datos ya existe y contiene datos, no volver a ejecutar los scripts sin comprobar previamente sus efectos y realizar una copia de seguridad.
-
-Con `.env` configurado, comprobar la conexion:
-
-```bash
-python -c "from restaurante.database.connection import get_connection; c = get_connection(); print('MySQL OK'); c.close()"
-```
-
-## 8. Ejecución del proyecto
-
-### Ejecución y comprobación del Backend
-
-La API FastAPI sirve los endpoints y la interfaz web desde el mismo servidor.
-
-Desde la raíz del proyecto, con el entorno virtual activado:
-
-```bash
-python
-```
-
-Ejemplo de uso:
-
-```python
-from restaurante.repositories import (
-    ver_platos,
-    ver_menus,
-    ver_clientes,
-    ver_empleados,
-    ver_pedidos,
-    ver_pagos,
-)
-
-print(ver_platos())
-print(ver_menus())
-print(ver_clientes())
-print(ver_empleados())
-print(ver_pedidos())
-print(ver_pagos())
-```
-
-### Módulos disponibles
-
-| Módulo | Responsabilidad |
-|---|---|
-| `core/config.py` | Configuración centralizada. |
-| `core/exceptions.py` | Excepciones personalizadas. |
-| `core/authentication.py` | Autenticación y gestión de contraseñas mediante Argon2. |
-| `database/connection.py` | Conexión con MySQL. |
-| `repositories/platos.py` | Gestión de platos. |
-| `repositories/menus.py` | Gestión de menús. |
-| `repositories/clientes.py` | Gestión de clientes. |
-| `repositories/empleados.py` | Gestión de empleados. |
-| `repositories/usuarios.py` | Gestión de usuarios. |
-| `repositories/pedidos.py` | Gestión de pedidos. |
-| `repositories/pagos.py` | Gestión de pagos. |
-| `repositories/caja.py` | Cierre de caja. |
-| `repositories/exportacion.py` | Exportación de datos. |
-
-### Estado de validacion de esta preparacion
-
-- pytest: 1 prueba pasa; el proyecto aun no tiene pruebas API o repositorio.
-- Ruff lint y formato: pasan localmente.
-- La conexion a MySQL y el arranque en una instalacion limpia deben comprobarse con una instancia local siguiendo `docs/database.md`.
-- Esta preparacion no ejecuta operaciones CRUD contra una base MySQL.
-### Iniciar la API
+Crea la base ejecutando `database/schema.sql` y `database/seed.sql` en MySQL ([docs/database.md](docs/database.md)) y arranca:
 
 ```bash
 python -m uvicorn restaurante.main:app --reload
 ```
 
-Documentacion: `http://127.0.0.1:8000/docs`; interfaz: `http://127.0.0.1:8000/web/`.
+### Crear el primer administrador
+
+Los datos de ejemplo no incluyen ninguna cuenta y la API solo permite crear empleados a un administrador. El primero se crea una vez, desde la terminal. Con Docker, con la aplicación levantada:
+
+```bash
+docker compose exec app python -c "from getpass import getpass; from restaurante.repositories.empleados import registrar_empleado; print(registrar_empleado(input('Nombre: '), input('Apellido: '), input('Email: '), getpass('Contraseña (15-128 caracteres): '), rol='admin'))"
+```
+
+En el entorno local:
+
+```bash
+python -c "from getpass import getpass; from restaurante.repositories.empleados import registrar_empleado; print(registrar_empleado(input('Nombre: '), input('Apellido: '), input('Email: '), getpass('Contraseña (15-128 caracteres): '), rol='admin'))"
+```
+
+Los clientes se registran solos en `/web/register.html`.
+
+## 8. Ejecución del proyecto
+
+- Interfaz: <http://127.0.0.1:8000/web/>
+- Documentación de la API (Swagger): <http://127.0.0.1:8000/docs>
+
+El tiempo real solo admite los orígenes `http://127.0.0.1:8000` y `http://localhost:8000`.
 
 ## 9. Pruebas y calidad
 
-Ciclo de trabajo recomendado: Red, Green, Refactor. Ejecuta `pytest`, `ruff check .` y `ruff format --check .`. La CI ejecuta estas comprobaciones en cada PR hacia `main`.
-## 10. Documentación
+```bash
+python scripts/informe_pruebas.py
+```
 
-La documentación técnica y funcional se organizará en el directorio `docs/`.
+El informe ejecuta las pruebas unitarias y de integración (contra un MySQL desechable en Docker), calcula la cobertura y da un veredicto. La cobertura mínima es del 90 %.
+
+```bash
+ruff check .
+```
+
+```bash
+ruff format --check .
+```
+
+La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` y `sprint/2`. Más en [docs/testing.md](docs/testing.md).
+
+## 10. Documentación
 
 | Documento | Descripción |
 |---|---|
-| `docs/architecture.md` | Arquitectura y organización de componentes. |
-| `docs/database.md` | Modelo de datos y persistencia. |
-| `docs/api.md` | Contratos e interfaces de la API, si aplica. |
-| `docs/development-guide.md` | Preparación del entorno y guía de desarrollo. |
-| `docs/testing.md` | Estrategia de pruebas y TDD. |
-| `docs/workflow.md` | Flujo de trabajo y colaboración. |
-| `docs/retrospective.md` | Aprendizajes y mejoras del equipo. |
-| `docs/decisions/` | Registro de decisiones técnicas y arquitectónicas (ADR). |
-
-Los documentos se irán completando conforme se tomen decisiones y avance el desarrollo.
+| [docs/README.md](docs/README.md) | Índice y estado de toda la documentación. |
+| [docs/architecture.md](docs/architecture.md) | Componentes y límites. |
+| [docs/api.md](docs/api.md) | Resumen de la API; el contrato está en `/docs`. |
+| [docs/database.md](docs/database.md) | Base de datos y primer administrador. |
+| [docs/docker.md](docs/docker.md) | Entorno con Docker Compose. |
+| [docs/authentication-frontend.md](docs/authentication-frontend.md) | Sesión y permisos en la interfaz. |
+| [docs/WEBSOCKET.md](docs/WEBSOCKET.md) | Avisos en tiempo real. |
+| [docs/testing.md](docs/testing.md) | Pruebas. |
+| [docs/development-guide.md](docs/development-guide.md) | Guía de desarrollo. |
+| [docs/workflow.md](docs/workflow.md) | Ramas y PR. |
+| [docs/decisions/](docs/decisions/) | Decisiones técnicas (ADR). |
+| [docs/retrospective.md](docs/retrospective.md) | Retrospectiva del equipo. |
 
 ## 11. Equipo de desarrollo
 
@@ -269,14 +226,14 @@ El equipo trabajará siguiendo principios ágiles, con un enfoque iterativo e in
 ### Flujo de trabajo propuesto
 
 1. Seleccionar una historia de usuario priorizada.
-2. Crear una rama de trabajo a partir de la rama principal.
+2. Crear una rama de trabajo a partir de la rama del sprint activo (ahora `sprint/2`).
 3. Escribir primero la prueba correspondiente (Red).
 4. Implementar lo mínimo necesario para superarla (Green).
 5. Refactorizar y mantener las pruebas en verde.
 6. Ejecutar las pruebas y las comprobaciones de calidad.
 7. Abrir una Pull Request (PR).
-8. Obtener revisión y superar las comprobaciones de integración continua, cuando estén configuradas.
-9. Integrar los cambios en la rama principal.
+8. Obtener revisión y superar las comprobaciones de integración continua.
+9. Integrar en la rama del sprint; la promoción a `main` se revisa aparte.
 
 ### Convención de ramas
 
@@ -311,18 +268,22 @@ Se propone utilizar *Conventional Commits:*
 
 ## 13. Roadmap y estado del proyecto
 
-El desarrollo se organizará de forma incremental, priorizando la entrega de funcionalidades que aporten valor al usuario.
+| Fase | Estado |
+|---|---|
+| 1. Preparación y definición | Completada |
+| 2. Diseño de arquitectura y datos | Completada |
+| 3. Desarrollo | Completado el alcance descrito en «Funcionalidades» |
+| 4. Integración y validación | Completada: pruebas unitarias y de integración en CI |
+| 5. Entrega | En curso |
 
-| Fase | Objetivo | Estado |
-|---|---|---|
-| 1. Preparación | Repositorio, estructura inicial y organización del equipo. | En curso |
-| 2. Definición | Requisitos, alcance y selección tecnológica. | Pendiente |
-| 3. Diseño | Arquitectura y modelo de datos. | Pendiente |
-| 4. Desarrollo | Implementación de funcionalidades priorizadas mediante TDD. | Pendiente |
-| 5. Integración y validación | Integración de módulos y pruebas de conjunto. | Pendiente |
-| 6. Entrega | Documentación, validación y demostración del producto. | Pendiente |
+### Pendiente para próximas iteraciones
 
-El estado de las fases y funcionalidades se actualizará conforme avance el trabajo.
+- Carrito, historial de pedidos y perfil del cliente, y elección del método de pago en la interfaz.
+- Detalle e historial de pedidos para el personal.
+- Pantallas de administración de platos, menús, clientes y empleados.
+- Registro de actividad (logging) completo: hoy solo se registran algunos fallos.
+- Caché de respuestas.
+- Despliegue en la nube e integración con servicios externos.
 
 ---
 
