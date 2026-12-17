@@ -224,7 +224,7 @@ La CI ejecuta calidad e integración en cada push y PR hacia `main`, `sprint/1` 
 
 ## 12. Metodología de trabajo
 
-El equipo trabaja con principios ágiles, de forma iterativa e incremental. La planificación y la priorización se gestionan mediante un backlog y un tablero compartido.
+El equipo trabaja con principios ágiles, de forma iterativa e incremental. La planificación y la priorización se gestionan mediante un backlog y un [tablero Kanban compartido](https://github.com/users/josegalindo-aidev/projects/2/views/1).
 
 ### Flujo de trabajo
 
