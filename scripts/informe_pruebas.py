@@ -51,7 +51,9 @@ class SuiteNoDisponible(Exception):
 
 
 def docker(*args, **opciones):
-    return subprocess.run(["docker", *args], capture_output=True, text=True, **opciones)
+    return subprocess.run(
+        ["docker", *args], capture_output=True, text=True, encoding="utf-8", **opciones
+    )
 
 
 @contextmanager
@@ -234,7 +236,9 @@ def node_local():
     if shutil.which("node") is None:
         return False
 
-    version = subprocess.run(["node", "--version"], capture_output=True, text=True).stdout
+    version = subprocess.run(
+        ["node", "--version"], capture_output=True, text=True, encoding="utf-8"
+    ).stdout
     principal = version.strip().lstrip("v").split(".")[0]
 
     return principal.isdigit() and int(principal) >= NODE_MINIMO
@@ -283,7 +287,9 @@ def ejecutar_javascript(temporal):
     junit = temporal / "javascript.xml"
 
     if pruebas:
-        proceso = subprocess.run(orden_node(pruebas), cwd=RAIZ, capture_output=True, text=True)
+        proceso = subprocess.run(
+            orden_node(pruebas), cwd=RAIZ, capture_output=True, text=True, encoding="utf-8"
+        )
         salida, codigo = proceso.stdout, proceso.returncode
     else:
         # Sin argumentos, Node buscaría pruebas por su cuenta.
@@ -412,7 +418,9 @@ def version_del_codigo():
     """Identifica el commit medido y avisa si hay cambios sin confirmar."""
 
     def git(*args):
-        return subprocess.run(["git", *args], cwd=RAIZ, capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["git", *args], cwd=RAIZ, capture_output=True, text=True, encoding="utf-8"
+        ).stdout
 
     commit = git("rev-parse", "--short", "HEAD").strip() or "desconocido"
 
