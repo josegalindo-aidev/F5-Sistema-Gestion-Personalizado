@@ -150,3 +150,6 @@ informes/
 
 # Registro de actividad de la aplicación
 log/
+
+# Contraseñas de las cuentas de prueba (scripts/crear_cuentas_prueba.py)
+cuentas_prueba.json
