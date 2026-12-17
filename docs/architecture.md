@@ -24,7 +24,7 @@
 
 Las rutas llaman a repositorios; no hay una capa de servicios o modelos ORM separada en esta versión. Los repositorios no deben depender de FastAPI. La API es la frontera de autenticación/autorización y debe ocultar detalles técnicos al responder. El navegador no se conecta directamente a MySQL.
 
-El WebSocket autenticado (`/ws`) mantiene conexiones en memoria en un único proceso. Los eventos están implementados en `infrastructure/realtime/events.py`, pero en la revisión integrada los routers de pedidos y pagos todavía no los invocan. La entrega de notificaciones no sustituye la persistencia en MySQL.
+El WebSocket autenticado (`/ws`) mantiene conexiones en memoria en un único proceso. El router de pedidos envía los avisos de `infrastructure/realtime/events.py` en segundo plano, después de guardar el pago, la asignación o el cambio de estado; si el envío falla, se registra y la operación se mantiene. La entrega de notificaciones no sustituye la persistencia en MySQL.
 
 ## Estructura de trabajo
 

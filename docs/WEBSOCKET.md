@@ -20,14 +20,22 @@ El cliente abre `/ws` con el mismo host/puerto que sirve la web; al abrir, enví
 
 El gestor mantiene conexiones de personal y conexiones de clientes agrupadas por `cliente_id`. Los eventos definidos son `pedido_pagado` (personal), `pedido_confirmado` (cliente titular) y `pedido_finalizado` (cliente titular). Las funciones asíncronas se encuentran en `infrastructure/realtime/events.py`.
 
-## Integración con el flujo de pedidos: pendiente
+## Integración con el flujo de pedidos
 
-Aunque el endpoint, gestor y funciones de evento están integrados, en `sprint/2` los routers de pedidos y pagos no llaman a esas funciones tras persistir los cambios. Por tanto, el sistema todavía no envía automáticamente avisos al pagar, confirmar o finalizar. Una historia de integración deberá invocarlas solo después de una operación de base de datos exitosa y obtener `cliente_id` del pedido persistido.
+El router de pedidos envía los avisos en segundo plano, solo después de que la operación se haya guardado en MySQL:
+
+| Operación | Evento | Destinatario |
+|---|---|---|
+| Pago de un pedido | `pedido_pagado` | Personal |
+| Reclamación de un pedido | `pedido_confirmado` | Cliente titular |
+| Cambio de estado a finalizado | `pedido_finalizado` | Cliente titular |
+
+Un fallo al avisar se registra en el log y no deshace la operación.
 
 ## Límites
 
 - Las conexiones viven en memoria y sirven para un único proceso de aplicación.
 - No hay persistencia/reintento de notificaciones perdidas ni revocación inmediata al cambiar permisos.
 - El cliente reutilizable no implementa reconexión automática.
-- Las pruebas unitarias cubren endpoint, eventos y gestor; una prueba integrada de los eventos desde los endpoints de negocio aún es necesaria.
+- Las pruebas unitarias cubren endpoint, eventos y gestor; `tests/integration/flows/test_avisos_mysql.py` comprueba los avisos desde la API contra MySQL.
 - WebSocket complementa REST y MySQL; no sustituye validación, autorización ni persistencia.
