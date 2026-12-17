@@ -170,6 +170,16 @@ Los clientes se registran solos en `/web/register.html`.
 
 El tiempo real solo admite los orígenes `http://127.0.0.1:8000` y `http://localhost:8000`.
 
+### Registro de actividad
+
+La aplicación escribe en la consola y en `log/app.log`: cada petición (método, ruta, código y duración) y la causa de los errores del servidor. No registra cuerpos, parámetros de consulta ni tokens. El archivo rota al llegar a 1 MB y conserva tres copias. `LOG_LEVEL` y `LOG_DIR` se configuran en `.env`.
+
+Con Docker, el archivo está dentro del contenedor:
+
+```bash
+docker compose exec app cat log/app.log
+```
+
 ## 9. Pruebas y calidad
 
 ```bash
@@ -282,7 +292,6 @@ Se utiliza *Conventional Commits*:
 ### Pendiente para próximas iteraciones
 
 - Pantallas de cliente (carrito, historial, perfil y método de pago), de personal (detalle e historial de pedidos) y de administración ([#43](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/issues/43)).
-- Registro de actividad (logging) completo: hoy solo se registran algunos fallos ([#41](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/issues/41)).
 - Caché de respuestas ([#42](https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado/issues/42)).
 - Despliegue en la nube e integración con servicios externos.
 

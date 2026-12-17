@@ -68,19 +68,20 @@ El estado refleja la situación de `sprint/2` al cierre del sprint 2.
 | Acceso en la web | Registro, inicio de sesión y sesión según el rol | `web/login.html`, `register.html`, `auth.js` |
 | Operativa en la web | Pedido y pago desde el catálogo, gestión de pedidos del personal y cierre de caja | `web/menus.js`, `pedidos.*`, `cierre-caja.*` |
 | Robustez | Cierre seguro de recursos tras guardar y espera cuando no hay conexiones libres | `database/cleanup.py`, `connection.py` |
+| Registro de actividad | Peticiones y causa de los errores en consola y en `log/app.log` | `core/logging_config.py`, `api/request_logging.py` |
 | Calidad | Pruebas unitarias y de integración (flujos, concurrencia y transacciones) e informe de cumplimiento | `tests/`, `scripts/informe_pruebas.py` |
 
 Las rutas de código son relativas a `src/restaurante/`, salvo `tests/` y `scripts/`.
 
 ### Resultado de las pruebas
 
-Último informe sobre `sprint/2` (commit `0b00590`, 17 de diciembre de 2026): **CUMPLE**.
+Último informe de pruebas del sprint (commit `3cc49a4`, 17 de diciembre de 2026): **CUMPLE**.
 
 | Suite | Superadas | Cobertura |
 |---|---|---|
-| Unitarias | 733 de 733 | 95,8 % |
-| Integración | 40 de 40 | 68,7 % |
-| Combinada (mínimo 90 %) | 773 de 773 | 96,6 % |
+| Unitarias | 741 de 741 | 95,9 % |
+| Integración | 40 de 40 | 69,2 % |
+| Combinada (mínimo 90 %) | 781 de 781 | 96,7 % |
 
 ### Qué ha funcionado bien
 - Se completaron las tres acciones técnicas del sprint 1: permisos por rol, API de pedidos y pagos, y más pruebas con MySQL en la CI.
@@ -104,6 +105,6 @@ Las rutas de código son relativas a `src/restaurante/`, salvo `tests/` y `scrip
 | Carrito, historial, perfil y elección del método de pago para el cliente | Equipo | Próxima iteración | Pendiente |
 | Detalle e historial de pedidos para el personal | Equipo | Próxima iteración | Pendiente |
 | Pantallas de administración | Equipo | Próxima iteración | Pendiente |
-| Registro de actividad (logging) completo | Equipo | Próxima iteración | Pendiente |
+| Registro de actividad (logging) básico | Equipo | Sprint 2 | Hecha |
 | Caché de respuestas | Equipo | Próxima iteración | Pendiente |
 | Despliegue en la nube e integración con servicios externos | Equipo | Próxima iteración | Pendiente |
