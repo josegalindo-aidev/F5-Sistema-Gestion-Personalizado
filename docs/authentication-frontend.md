@@ -13,6 +13,7 @@ El token de acceso tiene duración configurada con `JWT_ACCESS_TOKEN_EXPIRE_MINU
 - `menus.*`, `platos.html`, `app.js`, `styles.css`: catálogo y pantallas de consulta.
 - `cierre-caja.html`, `cierre-caja.js`: acceso de interfaz para administración.
 - `websocket.js`: cliente realtime.
+- `demo_websocket.*`: panel de pruebas aislado, sin enlaces desde la aplicación.
 - `pedidos.html`, `pedidos.js`: gestión de pedidos para empleados y administración.
 
 Comprueba siempre qué archivos y rutas protege la versión actual. La interfaz incluye más módulos que una matriz de acceso puede resumir; la API `/docs` y las dependencias de cada router son la referencia de permisos efectivos.

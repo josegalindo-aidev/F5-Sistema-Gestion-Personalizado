@@ -76,3 +76,11 @@ def test_web_gestion_de_pedidos_usa_la_sesion_iniciada(client):
 
     for recurso in ("/web/pedidos.js", "/web/websocket.js", "/web/auth.js"):
         assert client.get(recurso).status_code == 200
+
+
+def test_web_mantiene_el_panel_de_pruebas_sin_enlaces(client):
+    assert client.get("/web/demo_websocket.html").status_code == 200
+    assert client.get("/web/demo_websocket.js").status_code == 200
+
+    for pagina in ("", "platos.html", "menus.html", "cierre-caja.html", "pedidos.html"):
+        assert "demo_websocket" not in client.get(f"/web/{pagina}").text
