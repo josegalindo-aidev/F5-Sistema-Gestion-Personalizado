@@ -21,3 +21,15 @@ Requiere las dependencias de desarrollo (`pip install -e ".[dev]"`) y, para la i
 **Efectos:** escribe `informe_pruebas.json` e `informe_pruebas.md`, que Git ignora. Puede descargar la imagen `mysql:8.4` la primera vez.
 
 **Veredicto y código de salida:** `CUMPLE` (0) si se ejecutan las tres suites, pasan todas las pruebas sin omisiones y la cobertura combinada alcanza `fail_under`; `NO CUMPLE` (1) si hay pruebas sin superar o falta cobertura; `INCOMPLETO` (2) si alguna suite no se ha ejecutado. La cobertura solo mide el código Python.
+
+## comprobar_instalacion.py y shake_test.py
+
+**Propósito:** validar la instalación antes de arrancar (Python, dependencias, `.env`, MySQL y puerto) y comprobar en pocos segundos la aplicación arrancada. Uso y resultados en [docs/despliegue.md](../docs/despliegue.md).
+
+**Efectos:** `comprobar_instalacion.py` solo lee y no muestra secretos. `shake_test.py` no escribe datos salvo con `--completo`, que crea un cliente y un pedido permanentes.
+
+## crear_cuentas_prueba.py
+
+**Propósito:** crear un administrador, un empleado y un cliente ficticios para probar en local, sin inventar datos. `python scripts/crear_cuentas_prueba.py` (con `--si` no pide confirmación).
+
+**Efectos:** escribe `cuentas_prueba.json` (ignorado por Git) con contraseñas aleatorias y crea en MySQL las cuentas que no existan. Solo actúa con `DB_HOST` local. No usar en instalaciones reales.

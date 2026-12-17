@@ -97,6 +97,8 @@ El esquema ejecutable es `database/schema.sql` y los datos de ejemplo, `database
 
 ## 7. Instalación y configuración
 
+Procedimiento completo, con comprobaciones, shake test y solución de problemas: [docs/despliegue.md](docs/despliegue.md).
+
 ```bash
 git clone https://github.com/josegalindo-aidev/F5-Sistema-Gestion-Personalizado.git
 ```
@@ -190,6 +192,7 @@ La CI ejecuta calidad, pruebas JavaScript e integración en cada push y PR hacia
 | [docs/README.md](docs/README.md) | Índice y estado de toda la documentación. |
 | [docs/architecture.md](docs/architecture.md) | Componentes y límites. |
 | [docs/api.md](docs/api.md) | Resumen de la API; el contrato está en `/docs`. |
+| [docs/despliegue.md](docs/despliegue.md) | Despliegue local, comprobación y shake test. |
 | [docs/database.md](docs/database.md) | Base de datos y primer administrador. |
 | [docs/authentication-frontend.md](docs/authentication-frontend.md) | Sesión y permisos en la interfaz. |
 | [docs/WEBSOCKET.md](docs/WEBSOCKET.md) | Avisos en tiempo real. |
